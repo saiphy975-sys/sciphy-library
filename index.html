@@ -177,7 +177,7 @@ table.board tr:first-child td{font-weight:700}
   <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v4</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -204,9 +204,9 @@ const CFG = {
   API_KEY: 'AIzaSyBB1DFCF7NUh0cGVMGlshxa8m3blIf5riE',
   ROOT_FOLDER_ID: '1zuSOvCYzQcm8UCQTSvf2GYH427pbHQES',
   // Leaderboard (optional). Leave blank to skip; see setup instructions to fill these in.
-  FORM_ACTION: 'https://docs.google.com/forms/d/e/1FAIpQLSc4qUYh9q4_dGiVl8bsdvEC42GdjhdjC8Aw88BHXHWcqneE8Q/formResponse',   // https://docs.google.com/forms/d/e/XXXXXXXX/formResponse
-  FORM_FIELDS: { nickname: 'entry.1160966803', quiz: 'entry.1184362121', score: 'entry.951410553', total: 'entry.1746067165', group: 'entry.850668159' }, // entry.123456 ids
-  SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiWzaJXVjAkSIFjyjBFj1x3pFq1ex-VDi_ux5wXUeDTqKz2-VMhZ3vdsgp9xgbxRQKEFlwvOW8aWjn/pub?output=csv'  // published-to-web CSV link of the responses sheet
+  FORM_ACTION: 'https://docs.google.com/forms/d/e/1FAIpQLSc_-c0WANv3Ak--Ors8BYinUhVCtDDvs30zH_ArbTCG54IlwQ/formResponse',   // https://docs.google.com/forms/d/e/XXXXXXXX/formResponse
+  FORM_FIELDS: { nickname: 'entry.1191971493', quiz: 'entry.1508045955', score: 'entry.1337683776', total: 'entry.17511614', group: 'entry.1741856659' }, // entry.123456 ids
+  SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzFhiS_Jr90ThRxJT0Yy1K3vHA0pxW3zYcqgE9oAjviroHVqtg7zJfM6_ugDjnd_KGFa8jDEh48qbb/pub?gid=1346606621&single=true&output=csv'  // published-to-web CSV link of the responses sheet
 };
 const SCOPE = 'https://www.googleapis.com/auth/drive';
 const ROOT = 'SciPhy HTML Library', FOLD = 'application/vnd.google-apps.folder';
@@ -446,6 +446,8 @@ function sbLib() {
       + '.sbx .s{text-align:right;font-weight:800}.sbx .s small{display:block;font-weight:600;font-size:.75rem;color:#18a999}.sbx .note{font-size:.82rem;color:#5d6785;background:#fff8e6;border:1px solid #f3e1a8;border-radius:10px;padding:.5rem .7rem;margin-bottom:.6rem}</style>'
       + '<div class="sbx"><h2>\uD83C\uDFC6 Scoreboard</h2><div class="q">' + esc(qn) + ' \u00b7 ' + list.length + ' student' + (list.length === 1 ? '' : 's') + '</div>'
       + (note ? '<div class="note">' + esc(note) + '</div>' : '');
+    var mi = -1; list.forEach(function (r, i) { if (r.name === me) mi = i; });
+    if (mi >= 0) out += '<div style="background:#5b6cff;color:#fff;border-radius:12px;padding:.6rem .8rem;margin-bottom:.7rem;font-weight:700;text-align:center">Your rank: #' + (mi + 1) + ' of ' + list.length + ' \u00b7 ' + list[mi].score + '/' + list[mi].total + ' (' + Math.round(list[mi].p * 100) + '%)</div>';
     out += list.length ? list.map(function (r, i) {
       return '<div class="r' + (r.name === me ? ' me' : '') + '"><span class="k">' + (medal[i] || (i + 1)) + '</span><span class="n">' + esc(r.name) + (r.name === me ? ' (you)' : '') + '</span><span class="s">' + r.score + '/' + r.total + '<small>' + Math.round(r.p * 100) + '%</small></span></div>';
     }).join('') : '<div class="note">No scores yet for this quiz.</div>';
