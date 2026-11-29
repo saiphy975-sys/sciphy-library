@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SciPhy Lessons</title>
+<meta property="og:title" content="SciPhy · Science Learning Hub">
+<meta property="og:description" content="Science lessons, quizzes and resources. Tap to learn and play.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -126,6 +128,14 @@ table.board tr:first-child td{font-weight:700}
 .more .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:4;display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.3rem;box-shadow:0 12px 28px rgba(15,27,61,.2);min-width:150px}
 .menu button{border:0;text-align:left;min-height:40px;font-size:.92rem}
 .menu button[data-a=rm]{color:#c62828}
+/* sharing */
+.crumbrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.crumbrow #crumb{margin:0}
+.wa{background:#25d366;color:#fff;border:0;border-radius:999px;font-weight:600;padding:.5rem 1rem;box-shadow:0 6px 16px rgba(37,211,102,.35)}
+.wa:hover{background:#1ebe5b}
+.share{position:absolute;top:.75rem;right:.75rem;z-index:2;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:1.15rem;display:grid;place-items:center}
+.share:hover{background:#1ebe5b}
+.row{padding-right:4rem}
 </style>
 </head>
 <body>
@@ -161,7 +171,7 @@ table.board tr:first-child td{font-weight:700}
     <div class="tools2"><button id="allq">🎯 Mark all HTML as quizzes</button><button id="ref">🔄 Refresh</button></div>
     <input type="file" id="file" accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,text/html" multiple hidden>
   </section>
-  <div id="crumb"></div>
+  <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
   <div id="list"></div>
   <div class="main-footer">SciPhy · Learn, play, repeat 🚀</div>
@@ -273,7 +283,16 @@ async function load() {
 }
 const CK = () => 'sciphy_cache_' + (token ? 'a' : 'p');
 function hydrate() { loaded = false; try { const c = JSON.parse(localStorage.getItem(CK())); if (c && c.rootId) { rootId = c.rootId; allFolders = c.allFolders; files = c.files; loaded = true; } } catch (e) {} }
-const start = () => { nickname(); hydrate(); render(); load().catch(e => { $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }); };
+async function quickOpen() {
+  const m = location.hash.match(/^#q=([\w-]+)$/); if (!m) return;
+  try {
+    const f = await (await g(`${API}/files/${m[1]}?fields=id,name,mimeType,modifiedTime,properties`)).json();
+    if (!f.id || f.mimeType === FOLD) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    await openItem(f);
+  } catch (e) { /* fall back to the normal path once the library has loaded */ }
+}
+const start = () => { nickname(); hydrate(); render(); const quick = quickOpen(); load().then(() => quick).then(openFromHash).catch(e => { $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }); };
 function currentFolderId() { return nav.length ? nav[nav.length - 1].id : rootId; }
 function subfoldersOf(id) { return allFolders.filter(f => f.parentId === id); }
 function filesOf(id) { return files.filter(f => f.parentId === id); }
@@ -292,6 +311,7 @@ function chipFor(f) {
 function fileRows(rows, showPath) {
   return rows.length ? rows.map(f => { const ch = chipFor(f);
     return `<div class="row" data-id="${f.id}" style="--c:${ch.c}">
+      <button class="share" data-a="wa" title="Share on WhatsApp" aria-label="Share on WhatsApp">💬</button>
       <span class="chip" aria-hidden="true">${ch.l}</span>
       <span><button class="ttl" data-a="open">${esc(pretty(f.name))}</button><span class="sub"><span class="kind">${ch.k}</span>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span></span>
       <span class="meta"><span class="kind">${ch.k}</span><br>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span>
@@ -520,7 +540,7 @@ $('close').onclick = () => {
   $('pdfframe').removeAttribute('src'); $('pdfframe').style.display = 'none';
 };
 $('edit').onclick = () => $('view').classList.toggle('editing');
-$('tab').onclick = () => window.open(curBlobUrl || URL.createObjectURL(new Blob([$('code').value], {type:'text/html'})), '_blank', 'noopener');
+$('tab').onclick = () => cur && cur.id ? openTab(cur).catch(e => toast(e.message)) : window.open(curBlobUrl || URL.createObjectURL(new Blob([$('code').value], {type:'text/html'})), '_blank', 'noopener');
 let pv; $('code').oninput = () => { clearTimeout(pv); pv = setTimeout(() => $('frame').srcdoc = $('code').value, 300); };
 $('save').onclick = async () => {
   try {
@@ -576,11 +596,36 @@ async function openTab(f) {
   } catch (e) { w.close(); throw e; }
 }
 
+/* ---- sharing and deep links ---- */
+const baseUrl = () => location.href.split('#')[0];
+function waShare(text) { const u = 'https://wa.me/?text=' + encodeURIComponent(text); const w = window.open(u, '_blank'); if (!w) location.href = u; }
+function shareFile(f) { const ch = chipFor(f), q = ch.k === 'Quiz'; waShare(`${ch.l} ${q ? 'Take this quiz' : 'Open'}: ${pretty(f.name)}\n${q ? 'Tap the link to start. Your score goes on the leaderboard.\n' : ''}${baseUrl()}#q=${f.id}`); }
+$('shareHere').onclick = () => {
+  const name = nav.map(n => n.name).join(' / ');
+  if (showBoard || !nav.length) return waShare(`\ud83d\udd2c SciPhy \u00b7 Science Learning Hub\nLessons, quizzes and resources:\n${baseUrl()}`);
+  waShare(`\ud83d\udd2c SciPhy: ${name}\nOpen: ${baseUrl()}#f=${currentFolderId()}`);
+};
+async function openFromHash() {
+  const m = location.hash.match(/^#([qf])=([\w-]+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (m[1] === 'q') {
+    const f = files.find(x => x.id === m[2]);
+    if (!f) return toast('That link is not available any more.');
+    nav = f.path.slice(); render(); await openItem(f);
+  } else {
+    const fo = allFolders.find(x => x.id === m[2]);
+    if (!fo) return toast('That link is not available any more.');
+    nav = [...fo.path, {id: fo.id, name: fo.name}]; render();
+  }
+}
+addEventListener('hashchange', () => { if (loaded) openFromHash().catch(e => toast(e.message)); });
+
 /* ---- row actions ---- */
 $('list').onclick = async e => {
   const a = e.target.dataset.a, id = e.target.closest('.row')?.dataset.id; if (!a) return;
   e.target.closest('details')?.removeAttribute('open');
   const f = files.find(x => x.id === id);
+  if (a === 'wa') { shareFile(f); return; }
   try {
     if (a === 'open') await openTab(f); if (a === 'edit') await openItem(f, true);
     if (a === 'ren') {
