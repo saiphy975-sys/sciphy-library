@@ -400,22 +400,23 @@ async function renderBoard() {
       : '<div class="empty">No scores yet. Finish a quiz to appear here!</div>');
 }
 $('list').addEventListener('click', e => { const c = e.target.closest('[data-cls]'); if (c) { boardClass = c.dataset.cls; render(); } });
-async function submitScore(f, score, total) {
+async function submitScore(f, score, total, level) {
+  const qn = pretty(f.name) + (level ? ' \u00b7 Level ' + level : ''), pct = Math.round(score / (total || 1) * 100);
   const nick = nickname(), path = f.path.map(p => p.name);
-  try { const l = localScores(); l.push({t: new Date().toISOString(), name: nick, quiz: pretty(f.name), score, total, path}); localStorage.setItem(LK, JSON.stringify(l.slice(-200))); } catch (e) {}
-  if (!CFG.FORM_ACTION || !CFG.FORM_FIELDS.nickname) { toast(`${nick} scored ${score}/${total}. Saved to the leaderboard!`); return; }
+  try { const l = localScores(); l.push({t: new Date().toISOString(), name: nick, quiz: qn, score, total, path}); localStorage.setItem(LK, JSON.stringify(l.slice(-200))); } catch (e) {}
+  if (!CFG.FORM_ACTION || !CFG.FORM_FIELDS.nickname) { toast(`${nick} scored ${score}/${total} (${pct}%). Saved to the leaderboard!`); return; }
   const body = new URLSearchParams();
   body.set(CFG.FORM_FIELDS.nickname, nick);
-  body.set(CFG.FORM_FIELDS.quiz, pretty(f.name));
+  body.set(CFG.FORM_FIELDS.quiz, qn);
   body.set(CFG.FORM_FIELDS.score, score);
   body.set(CFG.FORM_FIELDS.total, total);
   if (CFG.FORM_FIELDS.group) body.set(CFG.FORM_FIELDS.group, f.path.map(p => p.name).join(' / '));
-  try { await fetch(CFG.FORM_ACTION, {method:'POST', mode:'no-cors', body}); toast(`${nick} scored ${score}/${total}. Submitted to the leaderboard!`); }
+  try { await fetch(CFG.FORM_ACTION, {method:'POST', mode:'no-cors', body}); toast(`${nick} scored ${score}/${total} (${pct}%). Submitted to the leaderboard!`); }
   catch (e) { toast('Could not submit the score. Check your connection.'); }
 }
 window.addEventListener('message', e => {
   if (!e.data || e.data.sciphy !== 'quizResult' || !cur || !isQuiz(cur)) return;
-  submitScore(cur, e.data.score, e.data.total);
+  submitScore(cur, e.data.score, e.data.total, e.data.level);
 });
 
 /* ---- owner sign in ---- */
