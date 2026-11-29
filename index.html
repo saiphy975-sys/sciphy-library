@@ -224,7 +224,7 @@ function colorFor(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeA
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pretty = n => n.replace(/\.[a-z0-9]+$/i,'').replace(/[-_]+/g,' ').replace(/\b[a-z]/g, c => c.toUpperCase());
-const toast = m => { const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t1); t1=setTimeout(()=>t.style.display='none',4000); };
+const toast = m => { if (!m) return; const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t1); t1=setTimeout(()=>t.style.display='none',4000); };
 const pick = a => a[Math.floor(Math.random()*a.length)];
 function nickname(reroll) {
   let n = localStorage.getItem('sciphy_nick');
@@ -296,7 +296,7 @@ async function quickOpen() {
     await openItem(f);
   } catch (e) { /* fall back to the normal path once the library has loaded */ }
 }
-const start = () => { nickname(); hydrate(); render(); const quick = quickOpen(); load().then(() => quick).then(openFromHash).catch(e => { $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }); };
+const start = () => { nickname(); hydrate(); render(); const quick = quickOpen(); load().then(() => quick).then(openFromHash).catch(e => { if (!loaded) $('list').innerHTML = ''; }); };
 function currentFolderId() { return nav.length ? nav[nav.length - 1].id : rootId; }
 function subfoldersOf(id) { return allFolders.filter(f => f.parentId === id); }
 function filesOf(id) { return files.filter(f => f.parentId === id); }
@@ -346,7 +346,8 @@ async function render() {
   const fid = currentFolderId();
   const boardTile = nav.length === 0 ? `<button class="tile boardTile" style="--c:#c9962c"><span class="ic">\ud83c\udfc6</span><span class="l">Leaderboard</span><span class="n">Top scores</span></button>` : '';
   $('tiles').innerHTML = (!loaded && !nav.length ? skeletons() : folderTiles(fid)) + boardTile;
-  $('list').innerHTML = !loaded && !nav.length ? '' : fileRows(filesOf(fid), false);
+  const here = filesOf(fid), hasSub = allFolders.some(x => x.parentId === fid);
+  $('list').innerHTML = (!loaded && !nav.length) || (loaded && !here.length && (!nav.length || hasSub)) ? '' : fileRows(here, false);
 }
 $('crumb').onclick = e => {
   const i = e.target.dataset.i; if (i === undefined) return;
@@ -374,14 +375,14 @@ async function folderAction(a, id, name, parent) {
     } else if (a === 'mv') {
       moving = {id, name, parentId: parent, isFolder: true}; startMove();
     }
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(errMsg(e)); }
 }
 $('newfolder').onclick = async () => {
   const nm = prompt('New folder name'); if (!nm) return;
   try {
     await g(`${API}/files`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:nm, mimeType:FOLD, parents:[currentFolderId()]})});
     toast('Folder created'); await load();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(errMsg(e)); }
 };
 function startMove() { $('movName').textContent = moving.name; $('moveBar').hidden = false; }
 function endMove() { moving = null; $('moveBar').hidden = true; }
@@ -394,7 +395,7 @@ $('moveHere').onclick = async () => {
   try {
     await g(`${API}/files/${moving.id}?addParents=${dest}&removeParents=${moving.parentId}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:'{}'});
     toast(`Moved "${moving.name}"`); endMove(); await load();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(errMsg(e)); }
 };
 
 /* ---- shared scoreboard code (also injected into quizzes opened in their own tab) ---- */
@@ -456,6 +457,7 @@ function sbLib() {
   return {parse: parse, fetchRows: fetchRows, merge: merge, html: html, key: key};
 }
 const SB = sbLib();
+const errMsg = e => /failed to fetch|networkerror|load failed|network request/i.test(e && e.message || '') ? '' : (e && e.message || 'Something went wrong.');
 
 /* ---- leaderboard ---- */
 function splitCSV(line) {
@@ -487,7 +489,7 @@ async function renderBoard() {
     try {
       remote = await SB.fetchRows(CFG.SHEET_CSV_URL);
       status = `${remote.length} score${remote.length === 1 ? '' : 's'} in the shared sheet`;
-    } catch (e) { note = `Could not load the shared sheet (${e.message}). Showing scores played on this device.`; }
+    } catch (e) { /* offline or sheet unreachable: quietly show this device's scores */ }
   } else note = 'Showing scores played on this device. Add the Google Form and Sheet links in CFG to share one leaderboard.';
   const have = new Set(remote.map(scoreKey)), pending = local.filter(r => !have.has(scoreKey(r)));
   if (CFG.SHEET_CSV_URL && !note && pending.length) note = `${pending.length} of your score${pending.length > 1 ? 's are' : ' is'} not in the shared sheet yet. It can take a few minutes. If it never appears, check the Google Form setup.`;
@@ -516,7 +518,7 @@ async function showScoreboard(qn, nick, delay) {
   const body = $('sbbody'); body.innerHTML = '<p style="text-align:center;color:#5d6785">Loading scoreboard\u2026</p>'; $('sb').hidden = false;
   if (delay) await new Promise(r => setTimeout(r, delay));
   let remote = [], note = '';
-  if (CFG.SHEET_CSV_URL) { try { remote = await SB.fetchRows(CFG.SHEET_CSV_URL); } catch (e) { note = 'Could not load everyone\u2019s scores. Showing scores from this device.'; } }
+  if (CFG.SHEET_CSV_URL) { try { remote = await SB.fetchRows(CFG.SHEET_CSV_URL); } catch (e) { /* quietly fall back to this device's scores */ } }
   else note = 'Showing scores from this device only.';
   body.innerHTML = SB.html(SB.merge(remote, localScores()), qn, nick, note);
 }
@@ -572,9 +574,9 @@ $('allq').onclick = async () => {
   try {
     for (const f of t) await g(`${API}/files/${f.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type:'quiz'}})});
     toast(`Marked ${t.length} as quizzes`); await load();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(errMsg(e)); }
 };
-$('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(e.message));
+$('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(errMsg(e)));
 
 /* ---- viewer ---- */
 async function openItem(f, edit) {
@@ -611,14 +613,14 @@ $('close').onclick = () => {
   $('pdfframe').removeAttribute('src'); $('pdfframe').style.display = 'none';
 };
 $('edit').onclick = () => $('view').classList.toggle('editing');
-$('tab').onclick = () => cur && cur.id ? openTab(cur).catch(e => toast(e.message)) : window.open(curBlobUrl || URL.createObjectURL(new Blob([$('code').value], {type:'text/html'})), '_blank', 'noopener');
+$('tab').onclick = () => cur && cur.id ? openTab(cur).catch(e => toast(errMsg(e))) : window.open(curBlobUrl || URL.createObjectURL(new Blob([$('code').value], {type:'text/html'})), '_blank', 'noopener');
 let pv; $('code').oninput = () => { clearTimeout(pv); pv = setTimeout(() => $('frame').srcdoc = $('code').value, 300); };
 $('save').onclick = async () => {
   try {
     if (cur.isNew) await putHtml(cur.name, $('code').value, cur.folderId, cur.isQuiz);
     else await g(`${UP}/files/${cur.id}?uploadType=media`, {method:'PATCH', headers:{'Content-Type':'text/html; charset=UTF-8'}, body:$('code').value});
     toast('Saved to Drive'); if (cur.isNew) $('close').click(); await load();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(errMsg(e)); }
 };
 $('new').onclick = () => {
   const n = prompt('File name, for example newtons-laws.html'); if (!n) return;
@@ -701,7 +703,7 @@ async function openFromHash() {
     nav = [...fo.path, {id: fo.id, name: fo.name}]; render();
   }
 }
-addEventListener('hashchange', () => { if (loaded) openFromHash().catch(e => toast(e.message)); });
+addEventListener('hashchange', () => { if (loaded) openFromHash().catch(e => toast(errMsg(e))); });
 
 /* ---- row actions ---- */
 $('list').onclick = async e => {
@@ -761,7 +763,7 @@ async function uploadMany(fl) {
   if (!ok.length) return toast('Only .html, .pdf, and image files can be uploaded.');
   const folderId = currentFolderId(), isQuiz = $('isquiz').checked;
   try { let n = 0; for (const f of ok) { toast(`Uploading ${++n} of ${ok.length}\u2026`); await putFile(f, folderId, isQuiz); } toast(`Saved ${ok.length} file${ok.length>1?'s':''} to ${nav.length ? nav.map(n=>n.name).join(' > ') : 'Home'}`); await load(); }
-  catch (e) { toast(e.message); }
+  catch (e) { toast(errMsg(e)); }
 }
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => { uploadMany(e.target.files); e.target.value = ''; };
