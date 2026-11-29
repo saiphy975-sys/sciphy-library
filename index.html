@@ -57,12 +57,6 @@ main{margin-top:-2.4rem;position:relative}
 @keyframes pulse{50%{opacity:.55}}
 
 /* admin bars */
-.bar{display:none;background:#0f1b3d;color:#fff;padding:.7rem 0;font-size:.92rem;position:relative;z-index:5}
-body.admin .bar{display:block}
-.bar .wrap{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-.bar small{opacity:.8;flex:1 1 200px}
-.bar code{background:#2a3a5e;padding:.1rem .4rem;border-radius:4px;user-select:all;overflow-wrap:anywhere}
-.bar label{display:flex;align-items:center;gap:.3rem}
 
 /* lesson list */
 #list{display:grid;gap:.6rem}
@@ -114,22 +108,31 @@ table.board tr:first-child td{font-weight:700}
 .sc{text-align:right;font-weight:800;font-size:1.15rem;line-height:1.1}
 .sc small{display:block;font-weight:600;font-size:.78rem;color:var(--brand2)}
 .note{font-size:.85rem;color:var(--mu);background:#fff8e6;border:1px solid #f3e1a8;border-radius:12px;padding:.6rem .9rem;margin-bottom:.8rem}
+
+/* owner panel */
+.owner{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(15,27,61,.1);padding:1rem;margin-bottom:1rem}
+.ohead{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.badge{font-weight:700;background:#fff4d6;color:#7a5300;border-radius:999px;padding:.25rem .8rem;font-size:.9rem}
+.where{margin:.6rem 0;color:var(--mu);font-size:.92rem}.where b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem}
+.tools button,.tools2 button{min-height:46px;font-weight:600}
+.tools2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}
+.tg{display:flex;align-items:center;gap:.5rem;grid-column:1/-1;font-size:.92rem;padding:.2rem 0}
+.tg input{width:20px;height:20px}
+.movebar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#7a4f00;color:#fff;padding:.8rem 1rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.movebar[hidden]{display:none}
+.more{position:relative}.more summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:.25rem .8rem;min-height:34px;display:grid;place-items:center;background:#fff;font-weight:800}
+.more summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:4;display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.3rem;box-shadow:0 12px 28px rgba(15,27,61,.2);min-width:150px}
+.menu button{border:0;text-align:left;min-height:40px;font-size:.92rem}
+.menu button[data-a=rm]{color:#c62828}
 </style>
 </head>
 <body>
-<div class="bar adm"><div class="wrap">
-  <small>Adding to: <b id="herePath">Home</b></small>
-  <span id="createTools">
-    <label><input type="checkbox" id="isquiz" checked> Mark as quiz</label>
-    <button class="pri" id="pick">Upload files</button><button id="new">New file</button><button id="newfolder">New folder</button>
-  </span>
-  <button id="allq">Mark all HTML as quizzes</button><button id="ref">Refresh</button><button id="out">Sign out</button>
-  <input type="file" id="file" accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,text/html" multiple hidden>
-</div></div>
-<div class="bar adm" id="moveBar" style="background:#7a4f00" hidden><div class="wrap">
-  <small>Moving "<b id="movName"></b>". Browse to the destination, then:</small>
-  <button class="pri" id="moveHere">Move here</button><button id="moveCancel">Cancel</button>
-</div></div>
+<div class="movebar adm" id="moveBar" hidden>
+  <span>Moving <b id="movName"></b>. Open the destination folder, then tap Move here.</span>
+  <span><button class="pri" id="moveHere">Move here</button><button id="moveCancel">Cancel</button></span>
+</div>
 
 <header class="hero">
   <svg class="orbit" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="1.2" aria-hidden="true"><ellipse cx="100" cy="100" rx="90" ry="34"/><ellipse cx="100" cy="100" rx="90" ry="34" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="90" ry="34" transform="rotate(120 100 100)"/><circle cx="100" cy="100" r="9" fill="#fff"/></svg>
@@ -146,6 +149,18 @@ table.board tr:first-child td{font-weight:700}
   </div>
 </header>
 <main class="wrap">
+  <section class="owner adm" id="owner" aria-label="Owner tools">
+    <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
+    <div class="where">Adding to: <b id="herePath">Home</b></div>
+    <div id="createTools" class="tools">
+      <button class="pri" id="pick">⬆️ Upload files</button>
+      <button id="newfolder">📁 New folder</button>
+      <button id="new">📝 New file</button>
+      <label class="tg"><input type="checkbox" id="isquiz" checked> Mark uploads as quiz</label>
+    </div>
+    <div class="tools2"><button id="allq">🎯 Mark all HTML as quizzes</button><button id="ref">🔄 Refresh</button></div>
+    <input type="file" id="file" accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,text/html" multiple hidden>
+  </section>
   <div id="crumb"></div>
   <div class="tiles" id="tiles"></div>
   <div id="list"></div>
@@ -261,7 +276,7 @@ function fileRows(rows, showPath) {
       <span class="chip" aria-hidden="true">${ch.l}</span>
       <span><button class="ttl" data-a="open">${esc(pretty(f.name))}</button><span class="sub"><span class="kind">${ch.k}</span>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span></span>
       <span class="meta"><span class="kind">${ch.k}</span><br>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span>
-      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<button data-a="ren">Rename</button><button data-a="mv">Move</button><button data-a="dl">Download</button><button data-a="rm">Delete</button></span>
+      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<details class="more"><summary aria-label="More actions">\u22ef</summary><div class="menu"><button data-a="ren">\u270f\ufe0f Rename</button><button data-a="mv">\ud83d\udcc2 Move</button><button data-a="dl">\u2b07\ufe0f Download</button><button data-a="rm">\ud83d\uddd1\ufe0f Delete</button></div></details></span>
     </div>`; }).join('') : `<div class="empty">${loaded ? 'Nothing here yet.' : 'Loading\u2026'}</div>`;
 }
 function folderTiles(id) {
@@ -402,19 +417,20 @@ function signIn(id) {
   google.accounts.oauth2.initTokenClient({client_id: id, scope: SCOPE,
     callback: r => {
       if (r.error) return toast('Sign-in failed: ' + (r.error_description || r.error));
-      token = r.access_token; document.body.classList.add('admin'); $('cidbox').hidden = true; $('mg').hidden = true; start();
+      token = r.access_token; document.body.classList.add('admin'); $('cidbox').hidden = true; $('mg').hidden = true; nav = []; start(); toast('Signed in as owner. Tools are at the top of the page.');
     },
     error_callback: e => toast(e.type === 'popup_failed_to_open' ? 'The sign-in popup was blocked. Allow popups for this site and try again.' : 'Sign-in was closed before it finished.')
   }).requestAccessToken();
 }
 $('mg').onclick = () => {
+  if (/FBAN|FBAV|Instagram|Line\/|; wv\)|MicroMessenger/i.test(navigator.userAgent)) toast('Sign-in may not work inside this app. Open the page in Chrome or Safari.');
   const id = CFG.CLIENT_ID || localStorage.getItem('sciphy_cid');
   if (id) signIn(id); else { $('cidbox').hidden = false; $('cid').focus(); }
 };
 $('cgo').onclick = () => { const id = $('cid').value.trim(); if (id) signIn(id); else toast('Paste your Client ID first.'); };
 function signOut() {
   if (token && window.google) google.accounts.oauth2.revoke(token);
-  token = null; document.body.classList.remove('admin'); $('mg').hidden = false; start();
+  token = null; moving = null; $('moveBar').hidden = true; nav = []; document.body.classList.remove('admin'); $('mg').hidden = false; start();
 }
 $('out').onclick = signOut;
 $('allq').onclick = async () => {
@@ -502,6 +518,7 @@ async function openTab(f) {
 /* ---- row actions ---- */
 $('list').onclick = async e => {
   const a = e.target.dataset.a, id = e.target.closest('.row')?.dataset.id; if (!a) return;
+  e.target.closest('details')?.removeAttribute('open');
   const f = files.find(x => x.id === id);
   try {
     if (a === 'open') await openTab(f); if (a === 'edit') await openItem(f, true);
@@ -554,7 +571,7 @@ async function uploadMany(fl) {
   const ok = [...fl].filter(f => /\.(html?|pdf|png|jpe?g|gif|webp)$/i.test(f.name));
   if (!ok.length) return toast('Only .html, .pdf, and image files can be uploaded.');
   const folderId = currentFolderId(), isQuiz = $('isquiz').checked;
-  try { for (const f of ok) await putFile(f, folderId, isQuiz); toast(`Saved ${ok.length} file${ok.length>1?'s':''} to ${nav.length ? nav.map(n=>n.name).join(' > ') : 'Home'}`); await load(); }
+  try { let n = 0; for (const f of ok) { toast(`Uploading ${++n} of ${ok.length}\u2026`); await putFile(f, folderId, isQuiz); } toast(`Saved ${ok.length} file${ok.length>1?'s':''} to ${nav.length ? nav.map(n=>n.name).join(' > ') : 'Home'}`); await load(); }
   catch (e) { toast(e.message); }
 }
 $('pick').onclick = () => $('file').click();
