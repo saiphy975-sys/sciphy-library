@@ -194,7 +194,7 @@ const CFG = {
   FORM_FIELDS: { nickname: 'entry.1160966803', quiz: 'entry.1184362121', score: 'entry.951410553', total: 'entry.1746067165', group: 'entry.850668159' }, // entry.123456 ids
   SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiWzaJXVjAkSIFjyjBFj1x3pFq1ex-VDi_ux5wXUeDTqKz2-VMhZ3vdsgp9xgbxRQKEFlwvOW8aWjn/pub?output=csv'  // published-to-web CSV link of the responses sheet
 };
-const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SCOPE = 'https://www.googleapis.com/auth/drive';
 const ROOT = 'SciPhy HTML Library', FOLD = 'application/vnd.google-apps.folder';
 const PALETTE = ['#5b6cff','#18a999','#f08a24','#e0507a','#7b5bff','#2f9e44','#1c8ff0','#d6a00c'];
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
@@ -205,6 +205,7 @@ let token = null, allFolders = [], files = [], nav = [], showBoard = false, cur 
 const ICONS = [[/phys|motion|force|mechanic/i,'⚛️'],[/chem|acid|reaction|element/i,'🧪'],[/bio|cell|life|human|plant|animal/i,'🧬'],[/math|algebra|geometry/i,'📐'],[/earth|geo|weather|climate/i,'🌍'],[/space|astro|planet|star/i,'🔭'],[/energy|electric|current|circuit/i,'⚡'],[/light|optic|wave|sound/i,'💡'],[/magnet/i,'🧲'],[/heat|thermo/i,'🔥'],[/quiz|test|exam/i,'🎯'],[/lab|experiment|practical/i,'🔬']];
 const FALLBACK = ['🔬','🧪','⚛️','🧬','🔭','🌍','🚀','⚡','🧲','💡'];
 function iconFor(name, id) { const m = ICONS.find(i => i[0].test(name)); if (m) return m[1]; let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return FALLBACK[h % FALLBACK.length]; }
+const isQuiz = f => /html/.test(f.mimeType || '') && ((f.properties && f.properties.type === 'quiz') || (!(f.properties && f.properties.type === 'lesson') && /quiz/i.test(f.name || '')));
 function colorFor(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,7 +227,14 @@ async function g(url, o = {}) {
   if (!r.ok) throw Error(!token && (r.status === 403 || r.status === 404) ? 'The library folder is not shared publicly yet.' : 'Drive error ' + r.status);
   return r;
 }
-const list = async (q, f) => (await (await g(`${API}/files?q=${encodeURIComponent(q)}&pageSize=200&fields=${f}`)).json()).files;
+const list = async (q, f) => {
+  let out = [], pt = '';
+  do {
+    const r = await (await g(`${API}/files?q=${encodeURIComponent(q)}&pageSize=1000&fields=${encodeURIComponent('nextPageToken,' + f)}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`)).json();
+    out = out.concat(r.files || []); pt = r.nextPageToken;
+  } while (pt);
+  return out;
+};
 async function fc(name, parent) {
   const f = await list(`name='${name}' and mimeType='${FOLD}' and '${parent}' in parents and trashed=false`, 'files(id)');
   if (f.length) return f[0].id;
@@ -245,7 +253,7 @@ async function load() {
     $('list').innerHTML = '<div class="empty">This library is not connected yet.</div>'; return;
   }
   if (!loaded) render();
-  rootId = token ? await fc(ROOT, 'root') : CFG.ROOT_FOLDER_ID;
+  rootId = CFG.ROOT_FOLDER_ID || await fc(ROOT, 'root');
   allFolders = []; files = [];
   await crawl(rootId, [], 0);
   files.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
@@ -265,7 +273,7 @@ function renderCrumb() {
   $('crumb').innerHTML = ['Home', ...names].map((p, i) => `<button data-i="${i - 1}">${esc(p)}</button>`).join(' / ');
 }
 function chipFor(f) {
-  if (f.properties && f.properties.type === 'quiz') return {l:'🎯', k:'Quiz', c:'#f08a24'};
+  if (isQuiz(f)) return {l:'🎯', k:'Quiz', c:'#f08a24'};
   if (/^image\//.test(f.mimeType)) return {l:'🖼️', k:'Image', c:'#2f9e44'};
   if (f.mimeType === 'application/pdf') return {l:'📄', k:'PDF', c:'#e0507a'};
   return {l:'📘', k:'Lesson', c:'#5b6cff'};
@@ -406,7 +414,7 @@ async function submitScore(f, score, total) {
   catch (e) { toast('Could not submit the score. Check your connection.'); }
 }
 window.addEventListener('message', e => {
-  if (!e.data || e.data.sciphy !== 'quizResult' || !cur || !(cur.properties && cur.properties.type === 'quiz')) return;
+  if (!e.data || e.data.sciphy !== 'quizResult' || !cur || !isQuiz(cur)) return;
   submitScore(cur, e.data.score, e.data.total);
 });
 
@@ -434,7 +442,7 @@ function signOut() {
 }
 $('out').onclick = signOut;
 $('allq').onclick = async () => {
-  const t = files.filter(f => /html/.test(f.mimeType) && !(f.properties && f.properties.type === 'quiz'));
+  const t = files.filter(f => /html/.test(f.mimeType) && !isQuiz(f));
   if (!t.length) return toast('All HTML files are already quizzes.');
   if (!confirm(`Mark ${t.length} HTML file${t.length > 1 ? 's' : ''} as quizzes? You can switch single lessons back afterwards.`)) return;
   try {
@@ -447,7 +455,7 @@ $('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e =
 /* ---- viewer ---- */
 async function openItem(f, edit) {
   cur = f; curBlobUrl = null;
-  $('vt').textContent = pretty(f.name) + (f.properties && f.properties.type === 'quiz' ? ' \ud83c\udfaf' : '');
+  $('vt').textContent = pretty(f.name) + (isQuiz(f) ? ' \ud83c\udfaf' : '');
   $('view').classList.remove('editing');
   // reset both frames before deciding which one to use
   $('frame').style.display = ''; $('frame').removeAttribute('src'); $('frame').srcdoc = '';
@@ -528,8 +536,8 @@ $('list').onclick = async e => {
       toast('Renamed'); await load();
     }
     if (a === 'qz') {
-      const isQ = f.properties && f.properties.type === 'quiz';
-      await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type: isQ ? null : 'quiz'}})});
+      const isQ = isQuiz(f);
+      await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type: isQ ? 'lesson' : 'quiz'}})});
       toast(isQ ? 'Now a lesson' : 'Marked as quiz'); await load();
     }
     if (a === 'mv') { moving = {id, name:f.name, parentId:f.parentId, isFolder:false}; startMove(); }
