@@ -97,16 +97,33 @@ table.board tr:first-child td{font-weight:700}
 @media(max-width:720px){#view.editing .panes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#code{border-right:0;border-bottom:1px solid var(--line)}}
 #cidbox{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}#cidbox[hidden]{display:none}#cid{flex:1 1 280px;color:var(--ink)}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.2rem;border-radius:12px;display:none;z-index:20;max-width:90vw}
+
+/* leaderboard */
+.lbhead{display:flex;align-items:center;gap:.6rem;margin:0 0 .8rem;flex-wrap:wrap}
+.lbhead h2{margin:0;font-size:1.3rem;letter-spacing:-.02em}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.2rem;margin-bottom:.8rem}
+.chips button{white-space:nowrap;border-radius:999px;padding:.3rem .9rem;min-height:36px;font-size:.88rem}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lb{display:grid;grid-template-columns:44px 1fr auto;gap:.8rem;align-items:center;padding:.75rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 3px 10px rgba(15,27,61,.04)}
+.lb.me{border-color:var(--brand);background:#f3f5ff}
+.rk{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:#eef1fa;color:var(--mu)}
+.lb:nth-child(-n+3) .rk{font-size:1.4rem;background:#fff4d6}
+.lb .who{min-width:0}.lb .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .who small{display:block;color:var(--mu);font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .who .cls{color:var(--brand);font-weight:600}
+.sc{text-align:right;font-weight:800;font-size:1.15rem;line-height:1.1}
+.sc small{display:block;font-weight:600;font-size:.78rem;color:var(--brand2)}
+.note{font-size:.85rem;color:var(--mu);background:#fff8e6;border:1px solid #f3e1a8;border-radius:12px;padding:.6rem .9rem;margin-bottom:.8rem}
 </style>
 </head>
 <body>
 <div class="bar adm"><div class="wrap">
   <small>Adding to: <b id="herePath">Home</b></small>
   <span id="createTools">
-    <label><input type="checkbox" id="isquiz"> Mark as quiz</label>
+    <label><input type="checkbox" id="isquiz" checked> Mark as quiz</label>
     <button class="pri" id="pick">Upload files</button><button id="new">New file</button><button id="newfolder">New folder</button>
   </span>
-  <button id="ref">Refresh</button><button id="out">Sign out</button>
+  <button id="allq">Mark all HTML as quizzes</button><button id="ref">Refresh</button><button id="out">Sign out</button>
   <input type="file" id="file" accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,text/html" multiple hidden>
 </div></div>
 <div class="bar adm" id="moveBar" style="background:#7a4f00" hidden><div class="wrap">
@@ -158,9 +175,9 @@ const CFG = {
   API_KEY: 'AIzaSyBB1DFCF7NUh0cGVMGlshxa8m3blIf5riE',
   ROOT_FOLDER_ID: '1zuSOvCYzQcm8UCQTSvf2GYH427pbHQES',
   // Leaderboard (optional). Leave blank to skip; see setup instructions to fill these in.
-  FORM_ACTION: '',   // https://docs.google.com/forms/d/e/XXXXXXXX/formResponse
-  FORM_FIELDS: { nickname: '', quiz: '', score: '', total: '', group: '' }, // entry.123456 ids
-  SHEET_CSV_URL: ''  // published-to-web CSV link of the responses sheet
+  FORM_ACTION: 'https://docs.google.com/forms/d/e/1FAIpQLSc4qUYh9q4_dGiVl8bsdvEC42GdjhdjC8Aw88BHXHWcqneE8Q/formResponse',   // https://docs.google.com/forms/d/e/XXXXXXXX/formResponse
+  FORM_FIELDS: { nickname: 'entry.1160966803', quiz: 'entry.1184362121', score: 'entry.951410553', total: 'entry.1746067165', group: 'entry.850668159' }, // entry.123456 ids
+  SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiWzaJXVjAkSIFjyjBFj1x3pFq1ex-VDi_ux5wXUeDTqKz2-VMhZ3vdsgp9xgbxRQKEFlwvOW8aWjn/pub?output=csv'  // published-to-web CSV link of the responses sheet
 };
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const ROOT = 'SciPhy HTML Library', FOLD = 'application/vnd.google-apps.folder';
@@ -244,7 +261,7 @@ function fileRows(rows, showPath) {
       <span class="chip" aria-hidden="true">${ch.l}</span>
       <span><button class="ttl" data-a="open">${esc(pretty(f.name))}</button><span class="sub"><span class="kind">${ch.k}</span>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span></span>
       <span class="meta"><span class="kind">${ch.k}</span><br>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span>
-      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button>' : ''}<button data-a="ren">Rename</button><button data-a="mv">Move</button><button data-a="dl">Download</button><button data-a="rm">Delete</button></span>
+      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<button data-a="ren">Rename</button><button data-a="mv">Move</button><button data-a="dl">Download</button><button data-a="rm">Delete</button></span>
     </div>`; }).join('') : `<div class="empty">${loaded ? 'Nothing here yet.' : 'Loading\u2026'}</div>`;
 }
 function folderTiles(id) {
@@ -330,20 +347,40 @@ function splitCSV(line) {
     else { if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; } }
   out.push(cur); return out;
 }
+let boardClass = '';
+const LK = 'sciphy_scores';
+const localScores = () => { try { return JSON.parse(localStorage.getItem(LK)) || []; } catch (e) { return []; } };
 async function renderBoard() {
-  if (!CFG.SHEET_CSV_URL) { $('list').innerHTML = '<div class="empty">The leaderboard is not set up yet. See setup instructions.</div>'; return; }
-  try {
-    const t = await (await fetch(CFG.SHEET_CSV_URL)).text();
-    const rows = t.trim().split('\n').slice(1).map(splitCSV).filter(r => r.length > 4);
-    rows.sort((a, b) => (Number(b[3]) / Number(b[4] || 1)) - (Number(a[3]) / Number(a[4] || 1)) || new Date(b[0]) - new Date(a[0]));
-    $('list').innerHTML = rows.length ? `<table class="board"><thead><tr><th>#</th><th>Player</th><th>Quiz</th><th>Score</th><th>When</th></tr></thead><tbody>${
-      rows.slice(0, 100).map((r, i) => `<tr><td>${i+1}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}/${esc(r[4])}</td><td>${esc(new Date(r[0]).toLocaleDateString())}</td></tr>`).join('')
-    }</tbody></table>` : '<div class="empty">No scores submitted yet.</div>';
-  } catch (e) { $('list').innerHTML = '<div class="empty">Could not load the leaderboard right now.</div>'; }
+  let rows = [], note = '';
+  if (CFG.SHEET_CSV_URL) {
+    try {
+      const t = await (await fetch(CFG.SHEET_CSV_URL)).text();
+      rows = t.trim().split('\n').slice(1).map(l => splitCSV(l.replace(/\r$/, ''))).filter(r => r.length > 4)
+        .map(r => ({t: r[0], name: r[1], quiz: r[2], score: Number(r[3]), total: Number(r[4]) || 1, path: (r[5] || '').split(' / ').filter(Boolean)}));
+    } catch (e) { $('list').innerHTML = '<div class="empty">Could not load the leaderboard right now.</div>'; return; }
+  } else {
+    rows = localScores();
+    note = 'Showing scores played on this device. Add the Google Form and Sheet links in CFG to share one leaderboard across all students.';
+  }
+  rows.forEach(r => { r.cls = r.path[0] || 'General'; r.pct = r.score / r.total; });
+  const classes = [...new Set(rows.map(r => r.cls))].sort();
+  if (boardClass && !classes.includes(boardClass)) boardClass = '';
+  const shown = rows.filter(r => !boardClass || r.cls === boardClass)
+    .sort((a, b) => b.pct - a.pct || b.score - a.score || new Date(b.t) - new Date(a.t)).slice(0, 100);
+  const me = localStorage.getItem('sciphy_nick'), medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
+  $('list').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '')
+    + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2></div>`
+    + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
+    + (shown.length ? shown.map((r, i) => `<div class="lb${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
+      <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
+      <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
+      : '<div class="empty">No scores yet. Finish a quiz to appear here!</div>');
 }
+$('list').addEventListener('click', e => { const c = e.target.closest('[data-cls]'); if (c) { boardClass = c.dataset.cls; render(); } });
 async function submitScore(f, score, total) {
-  if (!CFG.FORM_ACTION || !CFG.FORM_FIELDS.nickname) { toast(`Score ${score}/${total} (leaderboard not set up yet)`); return; }
-  const nick = nickname();
+  const nick = nickname(), path = f.path.map(p => p.name);
+  try { const l = localScores(); l.push({t: new Date().toISOString(), name: nick, quiz: pretty(f.name), score, total, path}); localStorage.setItem(LK, JSON.stringify(l.slice(-200))); } catch (e) {}
+  if (!CFG.FORM_ACTION || !CFG.FORM_FIELDS.nickname) { toast(`${nick} scored ${score}/${total}. Saved to the leaderboard!`); return; }
   const body = new URLSearchParams();
   body.set(CFG.FORM_FIELDS.nickname, nick);
   body.set(CFG.FORM_FIELDS.quiz, pretty(f.name));
@@ -380,6 +417,15 @@ function signOut() {
   token = null; document.body.classList.remove('admin'); $('mg').hidden = false; start();
 }
 $('out').onclick = signOut;
+$('allq').onclick = async () => {
+  const t = files.filter(f => /html/.test(f.mimeType) && !(f.properties && f.properties.type === 'quiz'));
+  if (!t.length) return toast('All HTML files are already quizzes.');
+  if (!confirm(`Mark ${t.length} HTML file${t.length > 1 ? 's' : ''} as quizzes? You can switch single lessons back afterwards.`)) return;
+  try {
+    for (const f of t) await g(`${API}/files/${f.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type:'quiz'}})});
+    toast(`Marked ${t.length} as quizzes`); await load();
+  } catch (e) { toast(e.message); }
+};
 $('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(e.message));
 
 /* ---- viewer ---- */
@@ -463,6 +509,11 @@ $('list').onclick = async e => {
       const nn = prompt('New file name', f.name); if (!nn || nn === f.name) return;
       await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:nn})});
       toast('Renamed'); await load();
+    }
+    if (a === 'qz') {
+      const isQ = f.properties && f.properties.type === 'quiz';
+      await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type: isQ ? null : 'quiz'}})});
+      toast(isQ ? 'Now a lesson' : 'Marked as quiz'); await load();
     }
     if (a === 'mv') { moving = {id, name:f.name, parentId:f.parentId, isFolder:false}; startMove(); }
     if (a === 'dl') {
