@@ -30,7 +30,7 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:1rem 0
 nav button{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;backdrop-filter:blur(6px)}
 #who{display:flex;align-items:center;gap:.4rem;font-size:.88rem;color:#c5cdee;background:rgba(255,255,255,.08);border-radius:999px;padding:.15rem .3rem .15rem .8rem}
 #who b{color:#fff}
-#reroll{padding:0;width:34px;min-height:34px;border-radius:50%;font-size:.95rem}
+#reroll,#rename{padding:0;width:34px;min-height:34px;border-radius:50%;font-size:.95rem}
 .eyebrow{display:inline-block;margin-top:1.4rem;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#8fe9df;font-weight:600}
 h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.05;letter-spacing:-.03em;margin:.4rem 0 .6rem;font-weight:800}
 h1 span{background:linear-gradient(90deg,#9aa5ff,#6ff0dc);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -139,7 +139,7 @@ table.board tr:first-child td{font-weight:700}
   <div class="wrap">
     <nav>
       <span class="logo"><i>⚛️</i><span>Sci<b>Phy</b></span></span>
-      <span id="who"><span>Playing as</span><b id="whoName"></b><button id="reroll" title="Get a new name">🎲</button></span>
+      <span id="who"><span>Playing as</span><b id="whoName"></b><button id="rename" title="Change my name" aria-label="Change my name">✏️</button><button id="reroll" title="Get a random name" aria-label="Get a random name">🎲</button></span>
       <button id="mg">Owner sign in</button>
     </nav>
     <div id="cidbox" hidden><input id="cid" placeholder="Paste your Google Client ID" aria-label="Google OAuth Client ID" autocomplete="off"><button class="pri" id="cgo">Continue</button></div>
@@ -217,7 +217,18 @@ function nickname(reroll) {
   if (!n || reroll) { n = `${pick(ADJ)} ${pick(NOUN)} ${1+Math.floor(Math.random()*99)}`; localStorage.setItem('sciphy_nick', n); }
   $('whoName').textContent = n; return n;
 }
-$('reroll').onclick = () => nickname(true);
+$('reroll').onclick = () => { nickname(true); render(); };
+$('rename').onclick = () => {
+  const old = nickname();
+  let n = prompt('Type your name for the leaderboard (max 20 letters)', old);
+  if (n === null) return;
+  n = n.replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!n) return toast('Name cannot be empty.');
+  if (n === old) return;
+  localStorage.setItem('sciphy_nick', n); $('whoName').textContent = n;
+  try { const l = localScores().map(r => r.name === old ? {...r, name: n} : r); localStorage.setItem(LK, JSON.stringify(l)); } catch (e) {}
+  toast('Your name is now ' + n + '. New scores will use it.'); render();
+};
 
 async function g(url, o = {}) {
   const h = {...(o.headers || {})};
@@ -373,18 +384,40 @@ function splitCSV(line) {
 let boardClass = '';
 const LK = 'sciphy_scores';
 const localScores = () => { try { return JSON.parse(localStorage.getItem(LK)) || []; } catch (e) { return []; } };
+function parseCSV(t) {
+  const rows = []; let r = [], c = '', q = false; t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { r.push(c); c = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; r.push(c); c = ''; rows.push(r); r = []; }
+    else c += ch; }
+  if (c !== '' || r.length) { r.push(c); rows.push(r); }
+  return rows.filter(x => x.some(v => v.trim()));
+}
+const scoreKey = r => [r.name, r.quiz, r.score, r.total].join('|');
 async function renderBoard() {
-  let rows = [], note = '';
+  let remote = [], note = '', status = '';
+  const local = localScores().map(r => ({...r, path: r.path || []}));
   if (CFG.SHEET_CSV_URL) {
     try {
-      const t = await (await fetch(CFG.SHEET_CSV_URL)).text();
-      rows = t.trim().split('\n').slice(1).map(l => splitCSV(l.replace(/\r$/, ''))).filter(r => r.length > 4)
-        .map(r => ({t: r[0], name: r[1], quiz: r[2], score: Number(r[3]), total: Number(r[4]) || 1, path: (r[5] || '').split(' / ').filter(Boolean)}));
-    } catch (e) { $('list').innerHTML = '<div class="empty">Could not load the leaderboard right now.</div>'; return; }
-  } else {
-    rows = localScores();
-    note = 'Showing scores played on this device. Add the Google Form and Sheet links in CFG to share one leaderboard across all students.';
-  }
+      const resp = await fetch(CFG.SHEET_CSV_URL + (CFG.SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache: 'no-store'});
+      if (!resp.ok) throw Error('HTTP ' + resp.status);
+      const grid = parseCSV(await resp.text());
+      if (grid.length) {
+        const h = grid[0].map(x => x.trim().toLowerCase()), ix = (n, d) => h.indexOf(n) >= 0 ? h.indexOf(n) : d;
+        const hasHead = h.includes('score') || h.includes('nickname');
+        const c = {n: ix('nickname', 1), q: ix('quiz', 2), s: ix('score', 3), o: ix('total', 4), g: ix('group', 5)};
+        remote = grid.slice(hasHead ? 1 : 0).filter(r => r.length > 4)
+          .map(r => ({t: r[0], name: (r[c.n] || '').trim(), quiz: (r[c.q] || '').trim(), score: Number(r[c.s]), total: Number(r[c.o]) || 1, path: (r[c.g] || '').split(' / ').filter(Boolean)}))
+          .filter(r => r.name && !isNaN(r.score));
+      }
+      status = `${remote.length} score${remote.length === 1 ? '' : 's'} in the shared sheet`;
+    } catch (e) { note = `Could not load the shared sheet (${e.message}). Showing scores played on this device.`; }
+  } else note = 'Showing scores played on this device. Add the Google Form and Sheet links in CFG to share one leaderboard.';
+  const have = new Set(remote.map(scoreKey)), pending = local.filter(r => !have.has(scoreKey(r)));
+  if (CFG.SHEET_CSV_URL && !note && pending.length) note = `${pending.length} of your score${pending.length > 1 ? 's are' : ' is'} not in the shared sheet yet. It can take a few minutes. If it never appears, check the Google Form setup.`;
+  const rows = remote.concat(pending);
   rows.forEach(r => { r.cls = r.path[0] || 'General'; r.pct = r.score / r.total; });
   const classes = [...new Set(rows.map(r => r.cls))].sort();
   if (boardClass && !classes.includes(boardClass)) boardClass = '';
@@ -397,7 +430,8 @@ async function renderBoard() {
     + (shown.length ? shown.map((r, i) => `<div class="lb${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
       <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
-      : '<div class="empty">No scores yet. Finish a quiz to appear here!</div>');
+      : '<div class="empty">No scores yet. Finish a quiz to appear here!</div>')
+    + (status ? `<p class="sub" style="font-size:.8rem;color:var(--mu);text-align:center">${esc(status)}</p>` : '');
 }
 $('list').addEventListener('click', e => { const c = e.target.closest('[data-cls]'); if (c) { boardClass = c.dataset.cls; render(); } });
 async function submitScore(f, score, total, level) {
@@ -415,8 +449,9 @@ async function submitScore(f, score, total, level) {
   catch (e) { toast('Could not submit the score. Check your connection.'); }
 }
 window.addEventListener('message', e => {
-  if (!e.data || e.data.sciphy !== 'quizResult' || !cur || !isQuiz(cur)) return;
-  submitScore(cur, e.data.score, e.data.total, e.data.level);
+  if (!e.data || e.data.sciphy !== 'quizResult') return;
+  const f = files.find(x => x.id === e.data.fid) || cur; if (!f) return;
+  submitScore(f, e.data.score, e.data.total, e.data.level);
 });
 
 /* ---- owner sign in ---- */
@@ -505,7 +540,23 @@ $('new').onclick = () => {
 };
 
 /* ---- open a lesson/PDF/image directly in a new browser tab ---- */
-const QUIZ_SHIM = '<script>addEventListener("message",function(e){if(e.source===window&&e.data&&e.data.sciphy==="quizResult"&&window.opener)window.opener.postMessage(e.data,"*")});<\/script>';
+function shimMain(P) {
+  addEventListener('message', function (e) {
+    var d = e.data; if (e.source !== window || !d || d.sciphy !== 'quizResult') return;
+    var nick = 'Player', pct = Math.round(d.score / (d.total || 1) * 100), qn = P.name + (d.level ? ' \u00b7 Level ' + d.level : '');
+    try { nick = localStorage.getItem('sciphy_nick') || nick; } catch (x) {}
+    try { var l = JSON.parse(localStorage.getItem('sciphy_scores')) || []; l.push({t: new Date().toISOString(), name: nick, quiz: qn, score: d.score, total: d.total, path: P.path}); localStorage.setItem('sciphy_scores', JSON.stringify(l.slice(-200))); } catch (x) {}
+    if (P.action && P.fields.nickname) {
+      var b = new URLSearchParams(); b.set(P.fields.nickname, nick); b.set(P.fields.quiz, qn); b.set(P.fields.score, d.score); b.set(P.fields.total, d.total);
+      if (P.fields.group) b.set(P.fields.group, P.path.join(' / '));
+      fetch(P.action, {method: 'POST', mode: 'no-cors', body: b}).catch(function () {});
+    }
+    var t = document.createElement('div'); t.textContent = nick + ' scored ' + d.score + '/' + d.total + ' (' + pct + '%). Saved to the leaderboard!';
+    t.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f1b3d;color:#fff;padding:10px 16px;border-radius:12px;z-index:99999;font:14px system-ui;max-width:90vw;text-align:center';
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 6000);
+  });
+}
+const quizShim = f => '<script>(' + shimMain.toString() + ')(' + JSON.stringify({name: pretty(f.name), path: f.path.map(p => p.name), action: CFG.FORM_ACTION, fields: CFG.FORM_FIELDS}).replace(/</g, '\\u003c') + ');<\/script>';
 async function openTab(f) {
   const w = window.open('', '_blank'); // opened immediately so the browser does not block it
   if (!w) return toast('Please allow pop-ups for this site, then try again.');
@@ -517,7 +568,8 @@ async function openTab(f) {
     if (/^image\//.test(f.mimeType)) blob = await res.blob();
     else {
       let t = await res.text();
-      t = /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, m => m + QUIZ_SHIM) : /<html[^>]*>/i.test(t) ? t.replace(/<html[^>]*>/i, m => m + QUIZ_SHIM) : QUIZ_SHIM + t;
+      const SH = quizShim(f);
+      t = /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, m => m + SH) : /<html[^>]*>/i.test(t) ? t.replace(/<html[^>]*>/i, m => m + SH) : SH + t;
       blob = new Blob([t], {type: 'text/html'});
     }
     w.location.href = URL.createObjectURL(blob);
