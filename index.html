@@ -32,6 +32,7 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:1rem 0
 nav button{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;backdrop-filter:blur(6px)}
 #who{display:flex;align-items:center;gap:.4rem;font-size:.88rem;color:#c5cdee;background:rgba(255,255,255,.08);border-radius:999px;padding:.15rem .3rem .15rem .8rem}
 #who b{color:#fff}
+nav select{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;min-height:40px;padding:.3rem .6rem}nav select option{color:#0f1b3d}
 #reroll,#rename{padding:0;width:34px;min-height:34px;border-radius:50%;font-size:.95rem}
 .eyebrow{display:inline-block;margin-top:1.4rem;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#8fe9df;font-weight:600}
 h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.05;letter-spacing:-.03em;margin:.4rem 0 .6rem;font-weight:800}
@@ -153,6 +154,7 @@ table.board tr:first-child td{font-weight:700}
     <nav>
       <span class="logo"><i>⚛️</i><span>Sci<b>Phy</b></span></span>
       <span id="who"><span>Playing as</span><b id="whoName"></b><button id="rename" title="Change my name" aria-label="Change my name">✏️</button><button id="reroll" title="Get a random name" aria-label="Get a random name">🎲</button></span>
+      <select id="qn" aria-label="Questions per quiz" title="Questions per quiz"><option value="10">10 questions</option><option value="20">20 questions</option><option value="all">All questions</option></select>
       <button id="mg">Owner sign in</button>
     </nav>
     <div id="cidbox" hidden><input id="cid" placeholder="Paste your Google Client ID" aria-label="Google OAuth Client ID" autocomplete="off"><button class="pri" id="cgo">Continue</button></div>
@@ -171,13 +173,13 @@ table.board tr:first-child td{font-weight:700}
       <button id="new">📝 New file</button>
       <label class="tg"><input type="checkbox" id="isquiz" checked> Mark uploads as quiz</label>
     </div>
-    <div class="tools2"><button id="allq">🎯 Mark all HTML as quizzes</button><button id="ref">🔄 Refresh</button></div>
+    <div class="tools2"><button id="allq">🎯 Mark all HTML as quizzes</button><button id="ref">🔄 Refresh</button><button id="chk">🔍 Check quizzes</button></div>
     <input type="file" id="file" accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,text/html" multiple hidden>
   </section>
   <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v4</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v5</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -208,6 +210,8 @@ const CFG = {
   FORM_FIELDS: { nickname: 'entry.1191971493', quiz: 'entry.1508045955', score: 'entry.1337683776', total: 'entry.17511614', group: 'entry.1741856659' }, // entry.123456 ids
   SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzFhiS_Jr90ThRxJT0Yy1K3vHA0pxW3zYcqgE9oAjviroHVqtg7zJfM6_ugDjnd_KGFa8jDEh48qbb/pub?gid=1346606621&single=true&output=csv'  // published-to-web CSV link of the responses sheet
 };
+const FORM_ID = (CFG.FORM_ACTION.match(/\/e\/([^/]+)\//) || [])[1] || '';
+const reportsItself = html => /quizResult/.test(html) || (FORM_ID && html.includes(FORM_ID));
 const SCOPE = 'https://www.googleapis.com/auth/drive';
 const ROOT = 'SciPhy HTML Library', FOLD = 'application/vnd.google-apps.folder';
 const PALETTE = ['#5b6cff','#18a999','#f08a24','#e0507a','#7b5bff','#2f9e44','#1c8ff0','#d6a00c'];
@@ -231,6 +235,8 @@ function nickname(reroll) {
   if (!n || reroll) { n = `${pick(ADJ)} ${pick(NOUN)} ${1+Math.floor(Math.random()*99)}`; localStorage.setItem('sciphy_nick', n); }
   $('whoName').textContent = n; return n;
 }
+(function () { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} $('qn').value = v; })();
+$('qn').onchange = () => { try { localStorage.setItem('sciphy_n', $('qn').value); } catch (e) {} toast($('qn').value === 'all' ? 'Quizzes will use all questions.' : 'Quizzes will use ' + $('qn').value + ' random questions.'); };
 $('reroll').onclick = () => { nickname(true); render(); };
 $('rename').onclick = () => {
   const old = nickname();
@@ -460,27 +466,9 @@ const SB = sbLib();
 const errMsg = e => /failed to fetch|networkerror|load failed|network request/i.test(e && e.message || '') ? '' : (e && e.message || 'Something went wrong.');
 
 /* ---- leaderboard ---- */
-function splitCSV(line) {
-  const out = []; let cur = '', q = false;
-  for (let i = 0; i < line.length; i++) { const c = line[i];
-    if (q) { if (c === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
-    else { if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; } }
-  out.push(cur); return out;
-}
 let boardClass = '', boardQuiz = '';
 const LK = 'sciphy_scores';
 const localScores = () => { try { return JSON.parse(localStorage.getItem(LK)) || []; } catch (e) { return []; } };
-function parseCSV(t) {
-  const rows = []; let r = [], c = '', q = false; t = t.replace(/^\uFEFF/, '');
-  for (let i = 0; i < t.length; i++) { const ch = t[i];
-    if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === ',') { r.push(c); c = ''; }
-    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; r.push(c); c = ''; rows.push(r); r = []; }
-    else c += ch; }
-  if (c !== '' || r.length) { r.push(c); rows.push(r); }
-  return rows.filter(x => x.some(v => v.trim()));
-}
 const scoreKey = r => [r.name, r.quiz, r.score, r.total].join('|');
 async function renderBoard() {
   let remote = [], note = '', status = '';
@@ -494,12 +482,15 @@ async function renderBoard() {
   const have = new Set(remote.map(scoreKey)), pending = local.filter(r => !have.has(scoreKey(r)));
   if (CFG.SHEET_CSV_URL && !note && pending.length) note = `${pending.length} of your score${pending.length > 1 ? 's are' : ' is'} not in the shared sheet yet. It can take a few minutes. If it never appears, check the Google Form setup.`;
   const rows = remote.concat(pending);
-  rows.forEach(r => { r.cls = r.path[0] || 'General'; r.pct = r.score / r.total; });
-  const classes = [...new Set(rows.map(r => r.cls))].sort();
+  rows.forEach(r => { r.cls = r.path[0] || 'General'; r.pct = r.score / (r.total || 1); });
+  const bestBy = new Map();
+  rows.forEach(r => { const k = r.name + '|' + r.quiz, b = bestBy.get(k); if (!b || r.pct > b.pct || (r.pct === b.pct && r.score > b.score)) bestBy.set(k, r); });
+  const best = [...bestBy.values()];
+  const classes = [...new Set(best.map(r => r.cls))].sort();
   if (boardClass && !classes.includes(boardClass)) boardClass = '';
-  const quizzes = [...new Set(rows.filter(r => !boardClass || r.cls === boardClass).map(r => r.quiz))].sort();
+  const quizzes = [...new Set(best.filter(r => !boardClass || r.cls === boardClass).map(r => r.quiz))].sort();
   if (boardQuiz && !quizzes.includes(boardQuiz)) boardQuiz = '';
-  const shown = rows.filter(r => (!boardClass || r.cls === boardClass) && (!boardQuiz || r.quiz === boardQuiz))
+  const shown = best.filter(r => (!boardClass || r.cls === boardClass) && (!boardQuiz || r.quiz === boardQuiz))
     .sort((a, b) => b.pct - a.pct || b.score - a.score || new Date(b.t) - new Date(a.t)).slice(0, 100);
   const me = localStorage.getItem('sciphy_nick'), medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
   $('list').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '')
@@ -524,7 +515,8 @@ async function showScoreboard(qn, nick, delay) {
 }
 async function submitScore(f, score, total, level) {
   const qn = pretty(f.name) + (level ? ' \u00b7 Level ' + level : ''), pct = Math.round(score / (total || 1) * 100);
-  const nick = nickname(), path = f.path ? f.path.map(p => p.name) : [];
+  const full = (f.id && files.find(x => x.id === f.id)) || f;
+  const nick = nickname(), path = full.path ? full.path.map(p => p.name) : [];
   try { const l = localScores(); l.push({t: new Date().toISOString(), name: nick, quiz: qn, score, total, path}); localStorage.setItem(LK, JSON.stringify(l.slice(-200))); } catch (e) {}
   let sent = false;
   if (CFG.FORM_ACTION && CFG.FORM_FIELDS.nickname) {
@@ -539,7 +531,7 @@ async function submitScore(f, score, total, level) {
   showScoreboard(qn, nick, sent ? 1500 : 0);
 }
 window.addEventListener('message', e => {
-  if (!e.data || e.data.sciphy !== 'quizResult') return;
+  if (!e.data || e.data.sciphy !== 'quizResult' || e.source !== $('frame').contentWindow) return;
   const f = files.find(x => x.id === e.data.fid) || cur; if (!f) return;
   submitScore(f, e.data.score, e.data.total, e.data.level);
 });
@@ -576,6 +568,47 @@ $('allq').onclick = async () => {
     toast(`Marked ${t.length} as quizzes`); await load();
   } catch (e) { toast(errMsg(e)); }
 };
+
+/* ---- owner tool: which quizzes can report scores ---- */
+function quizStatus(f, t) {
+  const marked = isQuiz(f);
+  const own = reportsItself(t);
+  const retry = /retake|try again|play again|restart/i.test(t);
+  const done = /(quiz|test|round|level|practice)\s+(complete|completed|over|finished)|final score|you scored/i.test(t);
+  const scoreWords = done || /you got|out of|\d+\s*%/i.test(t);
+  const quizLike = /QUESTIONS|questions?\b|quiz/i.test(t);
+  if (marked) return own ? 'own' : (done || (retry && scoreWords) ? 'auto' : 'none');
+  return quizLike ? 'unmarked' : 'lesson';
+}
+$('chk').onclick = async () => {
+  const hs = files.filter(f => /html/.test(f.mimeType));
+  if (!hs.length) return toast('No HTML files found.');
+  toast(`Checking ${hs.length} file${hs.length > 1 ? 's' : ''}\u2026`);
+  const out = {none: [], unmarked: [], auto: [], own: [], norand: [], guess: []};
+  try {
+    for (let i = 0; i < hs.length; i += 5) {
+      await Promise.all(hs.slice(i, i + 5).map(async f => {
+        const txt = await (await g(`${API}/files/${f.id}?alt=media`)).text();
+        const st = quizStatus(f, txt);
+        if (out[st]) out[st].push(f);
+        if (isQuiz(f)) { const how = applyRandom(txt, 20).how; if (how === '') out.norand.push(f); else if (how === 'fallback') out.guess.push(f); }
+      }));
+    }
+  } catch (e) { return toast(errMsg(e)); }
+  const where = f => esc([...f.path.map(p => p.name), pretty(f.name)].join(' / '));
+  const block = (title, hint, arr) => `<h3 style="margin:1rem 0 .2rem">${title} (${arr.length})</h3><p class="sub" style="display:block;margin:0 0 .4rem">${hint}</p>`
+    + (arr.length ? arr.map(f => `<div class="row" style="grid-template-columns:1fr;padding-right:1rem">${where(f)}</div>`).join('') : '<div class="empty">None</div>');
+  showBoard = false; nav = []; renderCrumb();
+  $('tiles').innerHTML = '';
+  $('list').innerHTML = '<div class="note">This checks each file\u2019s code, so treat it as a strong guide, not a guarantee. Take one quiz of each kind and look for the row in your Sheet.</div>'
+    + block('\u274c Cannot report scores', 'Marked as quiz, but no score call and no recognisable result screen.', out.none)
+    + block('\u26a0\ufe0f Looks like a quiz but is not marked', 'Tap Make quiz on these, or scores are never collected.', out.unmarked)
+    + block('\u2705 Probably works (auto-detect)', 'Relies on reading the result screen text.', out.auto)
+    + block('\u2705 Reports itself', 'Calls quizResult or has its own form.', out.own)
+    + block('\ud83c\udfb2 No random picker', 'Always shows every question. The layout is not recognised, so tell me and I will add support.', out.norand)
+    + block('\ud83c\udfb2 Random picker by best guess', 'Added automatically. Take each once to make sure it still works.', out.guess);
+  window.scrollTo(0, 0);
+};
 $('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(errMsg(e)));
 
 /* ---- viewer ---- */
@@ -599,7 +632,7 @@ async function openItem(f, edit) {
     $('edit').style.display = 'none'; $('code').value = '';
   } else {
     const t = await (await g(`${API}/files/${f.id}?alt=media`)).text();
-    $('code').value = t; $('frame').srcdoc = t;
+    $('code').value = t; $('frame').srcdoc = withAuto(f, t);
     $('edit').style.display = ''; if (edit) $('view').classList.add('editing');
   }
   $('view').classList.add('show');
@@ -652,7 +685,7 @@ function shimMain(P) {
     var body = document.createElement('div'), x = document.createElement('button');
     x.textContent = 'Close'; x.style.cssText = 'width:100%;min-height:44px;margin-top:.6rem;font:600 15px system-ui;border-radius:10px;border:1px solid #cfd6ea;background:#fff';
     x.onclick = function () { ov.remove(); }; ov.onclick = function (ev) { if (ev.target === ov) ov.remove(); };
-    body.innerHTML = '<p style="text-align:center;font:15px system-ui;color:#5d6785">' + nick + ' scored ' + d.score + '/' + d.total + ' (' + pct + '%). Loading scoreboard\u2026</p>';
+    var pp = document.createElement('p'); pp.style.cssText = 'text-align:center;font:15px system-ui;color:#5d6785'; pp.textContent = nick + ' scored ' + d.score + '/' + d.total + ' (' + pct + '%). Loading scoreboard\u2026'; body.appendChild(pp);
     card.appendChild(body); card.appendChild(x); ov.appendChild(card); document.body.appendChild(ov);
     setTimeout(function () {
       (P.csv ? S.fetchRows(P.csv) : Promise.resolve([])).catch(function () { return []; }).then(function (remote) {
@@ -661,6 +694,59 @@ function shimMain(P) {
     }, P.action && P.fields.nickname ? 1500 : 0);
   });
 }
+/* Reports the score for quizzes that never call quizResult, by reading their result screen */
+function autoScore() {
+  var sent = false, timer;
+  function check() {
+    var t = (document.body.innerText || '').replace(/\s+/g, ' ');
+    var p = /\b(\d+)\s*(?:\/|out of)\s*(\d+)\s*(?:·\s*\d+ not answered\s*)?\d+%/i.exec(t) || /you got\s*(\d+)\s*out of\s*(\d+)/i.exec(t);
+    if (p && /retake|try again|play again|restart/i.test(t)) {
+      if (!sent && +p[1] <= +p[2] && +p[2] > 1) { sent = true; parent.postMessage({sciphy: 'quizResult', score: +p[1], total: +p[2]}, '*'); }
+      return;
+    }
+    var m = /(quiz|test|round|level|practice)\s+(complete|completed|over|finished)|final score|you scored/i.exec(t);
+    if (!m) { sent = false; return; }
+    if (sent) return;
+    var clean = function (x) { return x.replace(/\b(question|q)\s*\d+\s*(of|\/)\s*\d+/gi, ''); };
+    var re = /\b(\d+)\s*(?:\/|out of)\s*(\d+)\b/i;
+    var r = re.exec(clean(t.slice(m.index))) || re.exec(clean(t));
+    if (!r || +r[1] > +r[2] || +r[2] < 2) return;
+    sent = true;
+    parent.postMessage({sciphy: 'quizResult', score: +r[1], total: +r[2]}, '*');
+  }
+  new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(check, 500); })
+    .observe(document.documentElement, {subtree: true, childList: true, characterData: true, attributes: true});
+}
+/* Picks N random questions as a quiz opens (N = 10, 20 or all, chosen at the top of the page); the Drive file itself is not changed */
+const qLimit = () => { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} return v === 'all' ? 0 : (+v || 20); };
+const shufTrim = (v, n) => v + '.splice(0,' + v + '.length,...' + v + '.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]));';
+const RAND_NAMES = ['QUESTIONS', 'questions', 'QUIZ', 'quizData', 'questionBank', 'bank', 'qs', 'Q'];
+/* returns {html, how}: how = 'all' | 'patched' | 'level' | 'fallback' | '' (no random picker could be added) */
+function applyRandom(html, n) {
+  if (!n) return {html, how: 'all'};
+  let how = '';
+  const rp = (re, fn) => { if (re.test(html)) { html = html.replace(re, fn); how = how || 'patched'; } };
+  rp(/const total = QUESTIONS\.length;/, m => shufTrim('QUESTIONS', n) + m);
+  rp(/let idx = 0, score = 0,/, m => shufTrim('QUESTIONS', n) + m);
+  rp(/let current = 0;(?=\s*let selected = new Array\(Q\.length\))/, m => shufTrim('Q', n) + m);
+  rp(/function start\(s\)\{L=\[\.\.\.s\];/, () => 'function start(s){L=[...s].map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]);');
+  if (/sh\(ALL\)\.slice\(0,\s*\d+\)/.test(html)) {   // quizzes with their own "Level 1 = random subset"
+    html = html.replace(/sh\(ALL\)\.slice\(0,\s*\d+\)/, 'sh(ALL).slice(0,' + n + ')').replace(/\b\d+( random questions)/, n + '$1');
+    how = how || 'level';
+  }
+  if (!how) {   // unknown layout: trim the question list after the quiz script has defined it, unless the quiz cached its length
+    for (const nm of RAND_NAMES) {
+      const decl = new RegExp('(?:const|let|var)\\s+' + nm + '\\s*=\\s*\\['), cached = new RegExp('(?:const|let|var)\\s+\\w+\\s*=\\s*' + nm + '\\.length\\s*[;,]');
+      if (decl.test(html) && !cached.test(html)) { html += '<script>try{' + shufTrim(nm, n) + '}catch(e){}<\/script>'; how = 'fallback'; break; }
+    }
+  }
+  return {html, how};
+}
+const withAuto = (f, html) => {
+  if (!isQuiz(f)) return html;
+  const out = applyRandom(html, qLimit()).html;
+  return reportsItself(html) ? out : out + '<script>(' + autoScore.toString() + ')();<\/script>';
+};
 const quizShim = f => '<script>var sbLib=' + sbLib.toString() + ';(' + shimMain.toString() + ')(' + JSON.stringify({name: pretty(f.name), path: f.path.map(p => p.name), action: CFG.FORM_ACTION, fields: CFG.FORM_FIELDS, csv: CFG.SHEET_CSV_URL}).replace(/</g, '\\u003c') + ');<\/script>';
 async function openTab(f) {
   const w = window.open('', '_blank'); // opened immediately so the browser does not block it
@@ -672,7 +758,7 @@ async function openTab(f) {
     let blob;
     if (/^image\//.test(f.mimeType)) blob = await res.blob();
     else {
-      let t = await res.text();
+      let t = withAuto(f, await res.text());
       const SH = quizShim(f);
       t = /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, m => m + SH) : /<html[^>]*>/i.test(t) ? t.replace(/<html[^>]*>/i, m => m + SH) : SH + t;
       blob = new Blob([t], {type: 'text/html'});
