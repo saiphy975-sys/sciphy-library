@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SciPhy Lessons</title>
 <meta property="og:title" content="SciPhy · Science Learning Hub">
 <meta property="og:description" content="Science lessons, quizzes and resources. Tap to learn and play.">
@@ -215,6 +215,69 @@ main{margin-top:-2.8rem}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tkv{overflow-x:auto}}
 @media(max-width:640px){.tkl{padding:.6rem .8rem}.ti{font-size:.86rem}.pfgrid{grid-template-columns:1fr}}
 .main-footer{opacity:.85}
+
+/* ===== v7: most active quizzes + mobile friendly ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{max-width:100%;overflow-x:hidden}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+input,select,textarea{font-size:16px}
+#hot{margin:0 0 1.2rem;animation:up .45s backwards}
+#hot[hidden]{display:none}
+#hot h2{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:0 0 .6rem;font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+#hot h2 small{font-size:.8rem;font-weight:600;color:var(--mu)}
+.hotlist{display:grid;gap:.55rem}
+button.hot{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+button.hot:hover{border-color:var(--brand)}
+div.hot{min-height:64px}
+.hot .rk{font-size:1.05rem}
+.hot.top .rk{background:#fff4d6}
+@media(hover:none){.tile:hover,.row:hover,.lb:hover{transform:none}}
+@media(max-width:640px){
+  .wrap{padding:0 .9rem}
+  .hero{border-radius:0 0 26px 26px;padding-bottom:4rem}
+  nav{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;padding:.6rem .7rem;margin-top:calc(.5rem + env(safe-area-inset-top))}
+  .logo{grid-column:1;font-size:1.3rem}
+  #mg{grid-column:2;grid-row:1;padding:.4rem .8rem;font-size:.9rem;min-height:40px}
+  #who{grid-column:1/-1;grid-row:2;justify-content:flex-start;padding:.15rem .3rem .15rem .8rem}
+  #who b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #qn{grid-column:1/-1;grid-row:3;width:100%;min-height:44px}
+  .eyebrow{margin-top:1rem}
+  .lead{max-width:none;font-size:1rem}
+  main{margin-top:-2.2rem}
+  .crumbrow{flex-direction:column;align-items:stretch;gap:.6rem}
+  .crumbrow #crumb{display:block;border-radius:16px}
+  .wa{width:100%;min-height:46px}
+  .tools{grid-template-columns:1fr 1fr}
+  .tools2{grid-template-columns:1fr}
+  .tools button,.tools2 button{min-height:48px}
+  .row{gap:.7rem;padding:.7rem .8rem;padding-right:3.6rem}
+  .share{top:.6rem;right:.6rem}
+  .ttl{overflow-wrap:anywhere}
+  .lb{grid-template-columns:36px 1fr auto;gap:.6rem;padding:.65rem .75rem}
+  .rk{width:36px;height:36px}
+  .sc{font-size:1.05rem}
+  .lbhead h2{font-size:1.4rem}
+  .pfwrap{padding:.8rem}
+  .ticker{border-radius:18px}
+  .tkl{font-size:.7rem;padding:.55rem .75rem}
+  .ti{padding:.55rem 1.1rem}
+  #view{height:100vh;height:100dvh}
+  .vtop{gap:.4rem;padding:calc(.5rem + env(safe-area-inset-top)) .7rem .5rem}
+  .vtop b{flex:1 1 100%;order:5;font-size:.95rem}
+  .vtop button{min-height:42px;padding:.4rem .8rem}
+  .sbov{padding:.6rem;align-items:end}
+  .sbcard{max-width:none;max-height:88vh;max-height:88dvh;border-radius:20px 20px 16px 16px}
+  #toast{bottom:calc(1rem + env(safe-area-inset-bottom));font-size:.95rem}
+  .movebar{padding-bottom:calc(.8rem + env(safe-area-inset-bottom))}
+  .main-footer{padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
+}
+@media(max-width:480px){
+  .tiles{grid-template-columns:repeat(2,1fr);gap:.7rem}
+  .tile,.tileOpen,.tile.boardTile{min-height:132px}
+  .ic{width:48px;height:48px;font-size:1.6rem;border-radius:15px}
+  .tile .l{font-size:.98rem}
+  h1{font-size:clamp(1.9rem,9vw,2.6rem)}
+}
 </style>
 </head>
 <body>
@@ -239,7 +302,7 @@ main{margin-top:-2.8rem}
   </div>
 </header>
 <main class="wrap">
-  <div class="ticker" id="ticker" role="region" aria-label="Highlights" hidden><span class="tkl"><i></i>Live</span><div class="tkv"><div class="track" id="track"></div></div></div>
+  <div class="ticker" id="ticker" role="region" aria-label="Highlights" hidden><span class="tkl"><i></i>100% club</span><div class="tkv"><div class="track" id="track"></div></div></div>
   <section class="owner adm" id="owner" aria-label="Owner tools">
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
@@ -254,8 +317,9 @@ main{margin-top:-2.8rem}
   </section>
   <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
+  <section id="hot" aria-label="Most active quizzes" hidden></section>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v6</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v7</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -421,7 +485,7 @@ function folderTiles(id) {
 }
 const skeletons = () => ['🔬','🧪','⚛️','🧬'].map(e => `<div class="tile sk" style="--c:#5b6cff"><div class="tileOpen"><span class="ic">${e}</span><span class="l">.</span><span class="n">.</span></div></div>`).join('');
 async function render() {
-  renderCrumb();
+  renderCrumb(); renderHot();
   $('herePath').textContent = nav.length ? nav.map(n => n.name).join(' / ') : 'Home';
   $('createTools').style.display = showBoard ? 'none' : '';
   if (showBoard) { $('tiles').innerHTML = ''; await renderBoard(); return; }
@@ -598,16 +662,45 @@ function perfectHtml(list, me) {
     + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">💯</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}</small></span><span class="pft">${r.score}/${r.total}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
     + `</div></div>`;
 }
+let hotRows = [];
+function renderHot() {
+  const box = $('hot'); if (!box) return;
+  if (showBoard || nav.length || !hotRows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const base = q => String(q).replace(/\s*\u00b7\s*Level\s*\d+\s*$/i, '').trim();
+  const stat = new Map();
+  hotRows.forEach(r => {
+    const k = base(r.quiz), x = stat.get(k) || {name: k, n: 0, who: new Set(), cls: new Map()};
+    x.n++; x.who.add(r.name); x.cls.set(r.cls, (x.cls.get(r.cls) || 0) + 1); stat.set(k, x);
+  });
+  const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 5);
+  const byName = new Map();
+  files.forEach(f => { if (/html/.test(f.mimeType || '')) { const k = pretty(f.name).toLowerCase(); if (!byName.has(k)) byName.set(k, f); } });
+  box.innerHTML = '<h2>\ud83d\udd25 Most active quizzes <small>by attempts</small></h2><div class="hotlist">' + top.map((x, i) => {
+    const f = byName.get(x.name.toLowerCase());
+    const cls = [...x.cls.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const inner = `<span class="rk">${i + 1}</span><span class="who"><b>${esc(x.name)}</b><small>${cls && cls !== 'General' ? esc(cls) + ' \u00b7 ' : ''}${x.who.size} student${x.who.size === 1 ? '' : 's'}</small></span><span class="sc">${x.n}<small>attempt${x.n === 1 ? '' : 's'}</small></span>`;
+    const c = 'lb hot' + (i < 3 ? ' top' : '');
+    return f ? `<button class="${c}" data-id="${esc(f.id)}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
+  }).join('') + '</div>';
+  box.hidden = false;
+}
+$('hot').addEventListener('click', e => {
+  const b = e.target.closest('[data-id]'); if (!b) return;
+  const f = files.find(x => x.id === b.dataset.id); if (!f) return;
+  Promise.resolve(openAny(f)).catch(err => toast(errMsg(err)));
+});
 async function loadTicker() {
   const box = $('ticker'); if (!box) return;
   let remote = [];
   if (CFG.SHEET_CSV_URL) { try { remote = await SB.fetchRows(CFG.SHEET_CSV_URL); } catch (e) { /* offline: use this device only */ } }
   const rows = SB.merge(remote, localScores().map(r => ({...r, path: r.path || []})));
-  if (!rows.length) { box.hidden = true; return; }
-  const A = analyze(rows), items = [], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-  if (A.topQuiz) items.push(`<span class="ti">🔥 <b>Most active quiz</b> ${esc(A.topQuiz.name)} <em>${pl(A.topQuiz.n, 'attempt')}</em></span>`);
-  if (A.topStudent) items.push(`<span class="ti">🏅 <b>Most active student</b> ${esc(A.topStudent.name)} <em>${pl(A.topStudent.n, 'quiz attempt')}</em></span>`);
-  A.perfect.slice(0, 10).forEach(r => items.push(`<span class="ti">🎉 Congratulations <b>${esc(r.name)}</b> (${esc(r.cls)}) on scoring 100% in ${esc(r.quiz)}!</span>`));
+  if (!rows.length) { hotRows = []; renderHot(); box.hidden = true; return; }
+  const A = analyze(rows);
+  hotRows = rows; renderHot();
+  /* the bar shows the most recent 100% scores from every class, newest first */
+  const recent = A.perfect.slice().sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).slice(0, 15);
+  const items = recent.map(r => `<span class="ti">\ud83c\udf89 Congratulations <b>${esc(r.name)}</b> on scoring 100% in ${esc(r.quiz)}!${ago(r.ts) ? ` <em>${esc(ago(r.ts))}</em>` : ''}</span>`);
+  if (!items.length) { box.hidden = true; return; }
   const tr = $('track'), unit = items.join('');
   box.hidden = false; tr.style.animation = 'none'; tr.innerHTML = unit;
   const w = tr.scrollWidth || 600, k = Math.max(1, Math.ceil((tr.parentElement.clientWidth || 600) / w));
@@ -894,6 +987,7 @@ const withAuto = (f, html) => {
   return reportsItself(html) ? out : out + '<script>(' + autoScore.toString() + ')();<\/script>';
 };
 const quizShim = f => '<script>var sbLib=' + sbLib.toString() + ';(' + shimMain.toString() + ')(' + JSON.stringify({name: pretty(f.name), path: f.path.map(p => p.name), action: CFG.FORM_ACTION, fields: CFG.FORM_FIELDS, csv: CFG.SHEET_CSV_URL}).replace(/</g, '\\u003c') + ');<\/script>';
+const openAny = f => matchMedia('(max-width:720px)').matches ? openItem(f) : openTab(f);
 async function openTab(f) {
   const w = window.open('', '_blank'); // opened immediately so the browser does not block it
   if (!w) return toast('Please allow pop-ups for this site, then try again.');
@@ -944,7 +1038,7 @@ $('list').onclick = async e => {
   const f = files.find(x => x.id === id);
   if (a === 'wa') { shareFile(f); return; }
   try {
-    if (a === 'open') await openTab(f); if (a === 'edit') await openItem(f, true);
+    if (a === 'open') await openAny(f); if (a === 'edit') await openItem(f, true);
     if (a === 'ren') {
       const nn = prompt('New file name', f.name); if (!nn || nn === f.name) return;
       await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:nn})});
