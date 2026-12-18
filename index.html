@@ -107,7 +107,7 @@ table.board tr:first-child td{font-weight:700}
 .lb{display:grid;grid-template-columns:44px 1fr auto;gap:.8rem;align-items:center;padding:.75rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 3px 10px rgba(15,27,61,.04)}
 .lb.me{border-color:var(--brand);background:#f3f5ff}
 .rk{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:#eef1fa;color:var(--mu)}
-.lb:nth-child(-n+3) .rk{font-size:1.4rem;background:#fff4d6}
+.lb.top .rk{font-size:1.4rem;background:#fff4d6}
 .lb .who{min-width:0}.lb .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb .who small{display:block;color:var(--mu);font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb .who .cls{color:var(--brand);font-weight:600}
@@ -140,6 +140,81 @@ table.board tr:first-child td{font-weight:700}
 .share{position:absolute;top:.75rem;right:.75rem;z-index:2;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:1.15rem;display:grid;place-items:center}
 .share:hover{background:#1ebe5b}
 .row{padding-right:4rem}
+
+/* ===== v6 modern look ===== */
+:root{--r:22px;--shadow:0 1px 2px rgba(15,27,61,.04),0 8px 24px rgba(15,27,61,.07);--shadow-lg:0 2px 4px rgba(15,27,61,.05),0 20px 44px rgba(15,27,61,.14);--gold:#f5b301}
+body{background:radial-gradient(900px 500px at 100% 0,rgba(91,108,255,.11),transparent 60%),radial-gradient(800px 500px at 0 45%,rgba(24,197,181,.09),transparent 60%),var(--bg);background-attachment:fixed}
+button{border-radius:12px;transition:transform .12s,box-shadow .2s,border-color .2s,background .2s}
+button:active{transform:scale(.97)}
+button.pri{box-shadow:0 8px 20px rgba(91,108,255,.35)}
+button.pri:hover{box-shadow:0 10px 26px rgba(91,108,255,.5)}
+input,select{border-radius:12px}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,18px) scale(1.12)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:.35}}
+
+.hero{border-radius:0 0 36px 36px;padding-bottom:5rem;box-shadow:0 20px 50px rgba(11,18,51,.25)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none;animation:drift 14s ease-in-out infinite}
+.hero::before{width:300px;height:300px;left:-60px;top:20px;background:rgba(24,197,181,.35)}
+.hero::after{width:260px;height:260px;right:10%;bottom:-80px;background:rgba(123,91,255,.4);animation-delay:-6s}
+.hero svg.orbit{animation:spin 60s linear infinite;opacity:.22}
+nav{margin-top:.8rem;padding:.55rem .6rem .55rem 1rem;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav button,nav select,#who{border-radius:999px}
+.eyebrow{padding:.3rem .8rem;border-radius:999px;background:rgba(143,233,223,.12);border:1px solid rgba(143,233,223,.25)}
+h1{font-size:clamp(2.2rem,8vw,3.8rem)}
+.lead{font-size:1.05rem}
+
+main{margin-top:-2.8rem}
+#crumb{border-radius:999px;box-shadow:var(--shadow);border:1px solid rgba(224,230,242,.8)}
+.tiles{gap:1rem;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tile{isolation:isolate;border-radius:var(--r);border:1px solid rgba(224,230,242,.9);box-shadow:inset 0 3px 0 var(--c),var(--shadow);animation:up .5s backwards}
+.tile::before{height:auto;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 60%)}
+.tile:hover{transform:translateY(-5px);box-shadow:inset 0 3px 0 var(--c),0 18px 38px color-mix(in srgb,var(--c) 24%,transparent)}
+.tile.boardTile{border-radius:var(--r)}
+.ic{border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,#fff),color-mix(in srgb,var(--c) 8%,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 18%,transparent)}
+.tile:nth-child(2){animation-delay:.04s}.tile:nth-child(3){animation-delay:.08s}.tile:nth-child(4){animation-delay:.12s}.tile:nth-child(5){animation-delay:.16s}.tile:nth-child(6){animation-delay:.2s}
+.tile.sk{animation:pulse 1.2s ease-in-out infinite}
+
+.row{border-radius:var(--r);box-shadow:var(--shadow);transition:transform .18s,box-shadow .2s,border-color .2s;animation:up .45s backwards}
+.row:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.chip{border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,#fff),color-mix(in srgb,var(--c) 8%,#fff))}
+.empty,.note{border-radius:var(--r)}
+.owner{border-radius:var(--r);box-shadow:var(--shadow-lg)}
+
+/* leaderboard */
+.lbhead h2{font-size:1.6rem;font-weight:800}
+.chips button{border-radius:999px;box-shadow:0 1px 2px rgba(15,27,61,.05)}
+.chips button.on{background:linear-gradient(135deg,var(--brand),#7b5bff);border-color:transparent;box-shadow:0 6px 16px rgba(91,108,255,.35)}
+.lb{border-radius:var(--r);box-shadow:var(--shadow);transition:transform .18s;animation:up .4s backwards}
+.lb:hover{transform:translateX(3px)}
+.lb.top{background:linear-gradient(90deg,#fffaf0,#fff 70%);border-color:#f3e1a8}
+.lb.me{background:linear-gradient(90deg,#eef1ff,#fff 70%)}
+.pfwrap{margin:0 0 1.1rem;padding:1rem;border-radius:var(--r);background:linear-gradient(135deg,#fff7dd,#ffeaf2 55%,#e9efff);border:1px solid #f4dfa6;box-shadow:var(--shadow);animation:up .45s backwards}
+.pfhead{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-weight:800;font-size:1.1rem;margin-bottom:.7rem}
+.pfhead small{color:var(--mu);font-weight:600;font-size:.82rem}
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:.55rem}
+.pf{display:grid;grid-template-columns:40px 1fr auto;gap:.6rem;align-items:center;background:rgba(255,255,255,.88);border-radius:16px;padding:.55rem .7rem;border:1px solid rgba(244,223,166,.9)}
+.pf.me{border-color:var(--brand)}
+.pfi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:linear-gradient(135deg,#ffe28a,#ffb703)}
+.pf .who{min-width:0}.pf .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf .who small{display:block;color:var(--mu);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pft{text-align:right;font-weight:800;line-height:1.15}.pft small{display:block;font-weight:600;font-size:.74rem;color:var(--mu)}
+
+/* ticker */
+.ticker{display:flex;align-items:stretch;margin:0 0 1.1rem;border-radius:999px;overflow:hidden;color:#fff;background:linear-gradient(90deg,#0f1b3d,#1d2a6b);box-shadow:var(--shadow-lg);animation:up .5s backwards}
+.ticker[hidden]{display:none}
+.tkl{flex:none;display:flex;align-items:center;gap:.45rem;padding:.6rem 1rem .6rem 1.1rem;font-weight:800;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(135deg,var(--brand),#7b5bff);position:relative;z-index:1}
+.tkl i{width:8px;height:8px;border-radius:50%;background:#7dffb2;animation:blink 1.4s infinite}
+.tkv{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.track{display:inline-flex;white-space:nowrap;animation:tk var(--dur,40s) linear infinite;will-change:transform}
+.ticker:hover .track,.ticker:focus-within .track{animation-play-state:paused}
+.ti{padding:.6rem 1.5rem;font-size:.92rem}
+.ti b{color:#ffd166}.ti em{font-style:normal;color:#8fe9df;margin-left:.3rem;font-size:.85rem}
+@keyframes tk{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tkv{overflow-x:auto}}
+@media(max-width:640px){.tkl{padding:.6rem .8rem}.ti{font-size:.86rem}.pfgrid{grid-template-columns:1fr}}
+.main-footer{opacity:.85}
 </style>
 </head>
 <body>
@@ -164,6 +239,7 @@ table.board tr:first-child td{font-weight:700}
   </div>
 </header>
 <main class="wrap">
+  <div class="ticker" id="ticker" role="region" aria-label="Highlights" hidden><span class="tkl"><i></i>Live</span><div class="tkv"><div class="track" id="track"></div></div></div>
   <section class="owner adm" id="owner" aria-label="Owner tools">
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
@@ -179,7 +255,7 @@ table.board tr:first-child td{font-weight:700}
   <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v5</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v6</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -470,6 +546,74 @@ let boardClass = '', boardQuiz = '';
 const LK = 'sciphy_scores';
 const localScores = () => { try { return JSON.parse(localStorage.getItem(LK)) || []; } catch (e) { return []; } };
 const scoreKey = r => [r.name, r.quiz, r.score, r.total].join('|');
+
+/* ---- class grouping (9th = IX = Class 9), 100% highlights, live ticker ---- */
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const WORDN = {first:1, second:2, third:3, fourth:4, fifth:5, sixth:6, seventh:7, eighth:8, ninth:9, tenth:10, eleventh:11, twelfth:12};
+function classNum(s) {
+  for (const w of String(s || '').toLowerCase().split(/[^a-z0-9]+/)) {
+    if (!w) continue;
+    const m = w.match(/^(\d{1,2})(?:st|nd|rd|th)?$/); if (m && +m[1] >= 1 && +m[1] <= 12) return +m[1];
+    if (w.length > 1 || w === 'x') { const i = ROMAN.findIndex(x => x && x.toLowerCase() === w); if (i > 0) return i; }
+    if (WORDN[w]) return WORDN[w];
+  }
+  return 0;
+}
+function normClass(s) { const n = classNum(s); return n ? `Class ${n} (${ROMAN[n]})` : (String(s || '').trim() || 'General'); }
+const classCmp = (a, b) => { const x = classNum(a), y = classNum(b); return x && y ? x - y : x ? -1 : y ? 1 : a.localeCompare(b); };
+function timeParser(rows) {
+  let dmy = false, mdy = false;
+  rows.forEach(r => { const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}/.exec(r.t || ''); if (m) { if (+m[1] > 12) dmy = true; if (+m[2] > 12) mdy = true; } });
+  return t => {
+    t = String(t || '').trim(); if (!t) return NaN;
+    const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+    if (!m) return Date.parse(t);
+    let h = +(m[4] || 0); const ap = (m[7] || '').toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+    const [d, mo] = dmy && !mdy ? [+m[1], +m[2]] : [+m[2], +m[1]];
+    return new Date(+m[3], mo - 1, d, h, +m[5] || 0, +m[6] || 0).getTime();
+  };
+}
+const ago = ts => {
+  if (isNaN(ts)) return ''; const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return m + 'm ago';
+  const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+  const d = Math.round(h / 24); return d < 31 ? d + 'd ago' : '';
+};
+/* rows arrive in sheet order (oldest first), so a higher index = newer */
+function analyze(rows) {
+  const tp = timeParser(rows), perf = new Map(), qc = new Map(), sc = new Map();
+  rows.forEach((r, i) => {
+    r.i = i; r.path = r.path || []; r.cls = normClass(r.path[0]); r.pct = r.score / (r.total || 1); r.ts = tp(r.t);
+    if (r.total > 0 && r.score >= r.total) perf.set(r.name + '|' + r.quiz, r);
+    const q = qc.get(r.quiz) || {name: r.quiz, n: 0, i: 0}; q.n++; q.i = i; qc.set(r.quiz, q);
+    const p = sc.get(r.name) || {name: r.name, n: 0, i: 0}; p.n++; p.i = i; sc.set(r.name, p);
+  });
+  const top = m => [...m.values()].sort((a, b) => b.n - a.n || b.i - a.i)[0] || null;
+  return {perfect: [...perf.values()].sort((a, b) => b.i - a.i), topQuiz: top(qc), topStudent: top(sc)};
+}
+function perfectHtml(list, me) {
+  if (!list.length) return '';
+  return `<div class="pfwrap"><div class="pfhead">🎉 Latest 100% scores <small>Congratulations to our star students!</small></div><div class="pfgrid">`
+    + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">💯</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}</small></span><span class="pft">${r.score}/${r.total}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
+    + `</div></div>`;
+}
+async function loadTicker() {
+  const box = $('ticker'); if (!box) return;
+  let remote = [];
+  if (CFG.SHEET_CSV_URL) { try { remote = await SB.fetchRows(CFG.SHEET_CSV_URL); } catch (e) { /* offline: use this device only */ } }
+  const rows = SB.merge(remote, localScores().map(r => ({...r, path: r.path || []})));
+  if (!rows.length) { box.hidden = true; return; }
+  const A = analyze(rows), items = [], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  if (A.topQuiz) items.push(`<span class="ti">🔥 <b>Most active quiz</b> ${esc(A.topQuiz.name)} <em>${pl(A.topQuiz.n, 'attempt')}</em></span>`);
+  if (A.topStudent) items.push(`<span class="ti">🏅 <b>Most active student</b> ${esc(A.topStudent.name)} <em>${pl(A.topStudent.n, 'quiz attempt')}</em></span>`);
+  A.perfect.slice(0, 10).forEach(r => items.push(`<span class="ti">🎉 Congratulations <b>${esc(r.name)}</b> (${esc(r.cls)}) on scoring 100% in ${esc(r.quiz)}!</span>`));
+  const tr = $('track'), unit = items.join('');
+  box.hidden = false; tr.style.animation = 'none'; tr.innerHTML = unit;
+  const w = tr.scrollWidth || 600, k = Math.max(1, Math.ceil((tr.parentElement.clientWidth || 600) / w));
+  tr.innerHTML = unit.repeat(k * 2);
+  tr.style.setProperty('--dur', Math.max(18, Math.round(k * w / 55)) + 's'); tr.style.animation = '';
+}
 async function renderBoard() {
   let remote = [], note = '', status = '';
   const local = localScores().map(r => ({...r, path: r.path || []}));
@@ -482,11 +626,11 @@ async function renderBoard() {
   const have = new Set(remote.map(scoreKey)), pending = local.filter(r => !have.has(scoreKey(r)));
   if (CFG.SHEET_CSV_URL && !note && pending.length) note = `${pending.length} of your score${pending.length > 1 ? 's are' : ' is'} not in the shared sheet yet. It can take a few minutes. If it never appears, check the Google Form setup.`;
   const rows = remote.concat(pending);
-  rows.forEach(r => { r.cls = r.path[0] || 'General'; r.pct = r.score / (r.total || 1); });
+  const A = analyze(rows);
   const bestBy = new Map();
   rows.forEach(r => { const k = r.name + '|' + r.quiz, b = bestBy.get(k); if (!b || r.pct > b.pct || (r.pct === b.pct && r.score > b.score)) bestBy.set(k, r); });
   const best = [...bestBy.values()];
-  const classes = [...new Set(best.map(r => r.cls))].sort();
+  const classes = [...new Set(best.map(r => r.cls))].sort(classCmp);
   if (boardClass && !classes.includes(boardClass)) boardClass = '';
   const quizzes = [...new Set(best.filter(r => !boardClass || r.cls === boardClass).map(r => r.quiz))].sort();
   if (boardQuiz && !quizzes.includes(boardQuiz)) boardQuiz = '';
@@ -497,7 +641,8 @@ async function renderBoard() {
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2></div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
     + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
-    + (shown.length ? shown.map((r, i) => `<div class="lb${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
+    + perfectHtml(A.perfect.filter(r => (!boardClass || r.cls === boardClass) && (!boardQuiz || r.quiz === boardQuiz)), me)
+    + (shown.length ? shown.map((r, i) => `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
       <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
       : '<div class="empty">No scores yet. Finish a quiz to appear here!</div>')
@@ -529,6 +674,7 @@ async function submitScore(f, score, total, level) {
   }
   toast(`${nick} scored ${score}/${total} (${pct}%).${sent ? ' Submitted to the leaderboard!' : ''}`);
   showScoreboard(qn, nick, sent ? 1500 : 0);
+  setTimeout(loadTicker, sent ? 4000 : 300);
 }
 window.addEventListener('message', e => {
   if (!e.data || e.data.sciphy !== 'quizResult' || e.source !== $('frame').contentWindow) return;
@@ -857,6 +1003,7 @@ addEventListener('dragover', e => { if (token && !showBoard) e.preventDefault();
 addEventListener('drop', e => { if (token && !showBoard) { e.preventDefault(); uploadMany(e.dataTransfer.files); } });
 
 start();
+loadTicker(); setInterval(loadTicker, 120000);
 </script>
 </body>
 </html>
