@@ -450,6 +450,23 @@ button.rw:active{transform:scale(.98)}
   .tile .l{font-size:1.35rem}
   .wm{font-size:6.5rem}
 }
+
+/* ===== v14: bigger, fuller class tiles (no more blank IX / X) ===== */
+.tile.fTile .ic{width:76px;height:76px;font-size:2.7rem;border-radius:24px}
+.tile.fTile .tg{font-size:.9rem;padding:.4rem 1rem}
+.tile.fTile .l{font-size:2rem;margin-top:.5rem}
+.tile.fTile .n{font-size:1.05rem;font-weight:700;color:#fff}
+.tile.fTile .art{width:210px;height:210px;right:-30px;top:-30px;opacity:.3}
+.tile.fTile .wm{font-size:11rem;right:.6rem;bottom:-1.8rem;color:rgba(255,255,255,.26)}
+.tile.fTile .go{font-size:1rem;padding:.6rem 1.25rem}
+.tile.fTile .rw{font-size:.95rem;min-height:38px}
+.tile.boardTile .rw{font-size:1rem;min-height:40px}
+.tile.boardTile .av{width:30px;height:30px;font-size:.9rem}
+@media(max-width:640px){
+  .tile.fTile .ic{width:68px;height:68px;font-size:2.4rem}
+  .tile.fTile .l{font-size:1.8rem}
+  .tile.fTile .wm{font-size:9rem}
+}
 </style>
 </head>
 <body>
@@ -647,10 +664,12 @@ function folderTiles(id) {
   if (!nav.length) FS.sort((a, b) => { const x = classNum(a.name), y = classNum(b.name); return x && y ? y - x : x ? -1 : y ? 1 : a.name.localeCompare(b.name); });
   return FS.map((f, gi) => {
     const c = colorFor(f.id), cnt = filesOf(f.id).length + subfoldersOf(f.id).length, n = classNum(f.name);
-    return `<div class="tile" data-g="${gi % 8}" style="--c:${c}">${ART.orbit}${n ? `<span class="wm" aria-hidden="true">${ROMAN[n]}</span>` : ''}
+    const kids = subfoldersOf(f.id).map(x => ['\ud83d\udcc1', x.name]).concat(filesOf(f.id).map(x => ['\ud83d\udcd8', pretty(x.name)])).slice(0, 2);
+    const peek = kids.map(k => `<span class="rw"><i class="rkb">${k[0]}</i><b>${esc(k[1])}</b></span>`).join('');
+    return `<div class="tile fTile${n ? ' cls' : ''}" data-g="${gi % 8}" style="--c:${c}">${ART.orbit}${n ? `<span class="wm" aria-hidden="true">${ROMAN[n]}</span>` : ''}
       <button class="tileOpen" data-id="${f.id}" data-name="${esc(f.name)}">
         ${head(iconFor(f.name, f.id), n ? 'Class ' + n : 'Folder')}<span class="l">${esc(f.name)}</span>
-        <span class="zone"><span class="n">${cnt} item${cnt === 1 ? '' : 's'}</span><span class="go">Open \u2192</span></span>
+        <span class="zone"><span class="n">${cnt} item${cnt === 1 ? '' : 's'}</span>${peek}<span class="go">Open \u2192</span></span>
       </button>
       <span class="tileActs adm">
         <button data-fa="ren" data-id="${f.id}" data-name="${esc(f.name)}" title="Rename">\u270f\ufe0f</button>
@@ -876,14 +895,16 @@ function computeHome() {
     const used = new Set(top.map(x => x.name.toLowerCase())); tag = 'Recently updated';
     pick = files.filter(isQuiz).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime)).find(f => !used.has(key(f)));
   }
-  return {chosen, pick, tag, top, users, byName};
+  const seenP = new Set(), perfect = [];
+  analyze(hotRows).perfect.forEach(r => { if (perfect.length < 3 && r.name && !seenP.has(r.name)) { seenP.add(r.name); perfect.push(r); } });
+  return {chosen, pick, tag, top, users, perfect, byName};
 }
 function homeTiles(D) {
   const medals = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
-  const people = D.users.length
-    ? D.users.map((u, i) => `<span class="rw" title="${esc(u.name)} \u00b7 ${u.n} attempt${u.n === 1 ? '' : 's'}"><i class="av" style="--h:${avHue(u.name)}">${esc([...u.name][0].toUpperCase())}</i><b>${esc(u.name)}</b><em>${medals[i]}</em></span>`).join('')
-    : '<span class="n">Finish a quiz to appear here</span>';
-  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Top active')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
+  const people = D.perfect.length
+    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>\ud83d\udcaf ${esc(ago(r.ts)) || '100%'}</em></span>`).join('')
+    : '<span class="n">Score 100% in a quiz to appear here</span>';
+  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Recent 100%')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
 
   const p = D.pick;
   const where = p && p.path && p.path.length ? [normClass(p.path[0].name), ...p.path.slice(1).map(x => x.name)].join(' \u203a ') : '';
