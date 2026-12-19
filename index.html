@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1030">
 <title>SciPhy Lessons</title>
 <meta property="og:title" content="SciPhy · Science Learning Hub">
 <meta property="og:description" content="Science lessons, quizzes and resources. Tap to learn and play.">
@@ -278,9 +279,77 @@ div.hot{min-height:64px}
   .tile .l{font-size:.98rem}
   h1{font-size:clamp(1.9rem,9vw,2.6rem)}
 }
+
+/* ===== v8: modern look, featured quiz, scroll polish ===== */
+:root{--brand:#5b5bf0;--brand2:#14b8a6;--ink:#0b1020;--mu:#5b6478;--line:#e8ebf4;--r:24px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 12px 32px -10px rgba(16,24,40,.12);
+  --shadow-lg:0 2px 6px rgba(16,24,40,.05),0 30px 60px -18px rgba(76,81,191,.32)}
+html{scroll-behavior:smooth;scroll-padding-top:1rem;scrollbar-width:thin;scrollbar-color:#c3c8ea transparent}
+body{background:radial-gradient(1100px 520px at 92% -8%,rgba(99,102,241,.15),transparent 60%),radial-gradient(900px 520px at -10% 32%,rgba(20,184,166,.12),transparent 60%),#f6f7fc;background-attachment:fixed;letter-spacing:-.003em}
+::selection{background:rgba(91,91,240,.2)}
+.hero{background:radial-gradient(820px 420px at 82% -22%,#5b5bf0,transparent 60%),radial-gradient(700px 380px at -5% 112%,#0f9d8f,transparent 62%),linear-gradient(160deg,#080d28,#111b4d);border-radius:0 0 40px 40px;padding-bottom:5.6rem}
+h1{letter-spacing:-.04em}
+nav{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);box-shadow:0 8px 30px -12px rgba(0,0,0,.4)}
+.eyebrow{background:rgba(20,184,166,.16);border-color:rgba(143,233,223,.3)}
+button.pri{border-radius:999px;background:linear-gradient(135deg,#5b5bf0,#8b5cf6);box-shadow:0 10px 24px -6px rgba(91,91,240,.55)}
+#crumb{border:0;box-shadow:var(--shadow)}
+
+/* tiles */
+.tile{border:0;border-radius:var(--r);box-shadow:inset 0 0 0 1px rgba(232,235,244,.9),var(--shadow)}
+.tile:hover{transform:translateY(-6px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,#fff),0 24px 44px -16px color-mix(in srgb,var(--c) 45%,transparent)}
+.tileOpen,.tile.boardTile{position:relative}
+.tileOpen::after,.tile.boardTile::after{content:"\2192";position:absolute;right:.9rem;bottom:.9rem;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff);transition:transform .2s}
+.tile:hover .tileOpen::after,.tile.boardTile:hover::after{transform:translateX(4px)}
+.tile .l{padding-right:2rem}
+.ic{border-radius:20px;width:58px;height:58px}
+
+/* rows */
+.row{border:0;background:#fff;box-shadow:inset 4px 0 0 var(--c),var(--shadow)}
+.row:hover{box-shadow:inset 4px 0 0 var(--c),var(--shadow-lg)}
+.lb{border:0;box-shadow:var(--shadow)}
+.lb.me{box-shadow:inset 0 0 0 2px var(--brand),var(--shadow)}
+
+/* featured + most active */
+.homegrid{display:grid;gap:1.3rem}
+.homegrid.two{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+.hblock h2{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:0 0 .65rem;font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+.hblock h2 small{font-size:.78rem;font-weight:600;color:var(--mu)}
+button.feat{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;gap:.35rem;width:100%;min-height:176px;padding:1.3rem;text-align:left;color:#fff;border:0;border-radius:var(--r);background:linear-gradient(135deg,#4f46e5,#7c5cff 55%,#14b8a6);box-shadow:0 22px 44px -16px rgba(79,70,229,.6)}
+button.feat::before,button.feat::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:rgba(255,255,255,.14)}
+button.feat::before{width:190px;height:190px;right:-50px;top:-70px}
+button.feat::after{width:110px;height:110px;right:50px;bottom:-60px;background:rgba(255,255,255,.1)}
+button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow:0 30px 56px -16px rgba(79,70,229,.7)}
+.featTitle{font-size:1.4rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.featMeta{font-size:.85rem;color:rgba(255,255,255,.8)}
+.featGo{align-self:flex-start;margin-top:.5rem;padding:.45rem 1rem;border-radius:999px;background:#fff;color:#3730a3;font-weight:700;font-size:.9rem}
+@media(max-width:760px){.homegrid.two{grid-template-columns:1fr}}
+
+/* 100% bar: names only, given pride of place */
+.ticker{margin:0 0 1.4rem;min-height:60px;border-radius:22px;background:linear-gradient(100deg,#0f1544,#2a2f8f 62%,#0e7c74);box-shadow:0 20px 40px -16px rgba(42,47,143,.6),inset 0 0 0 1px rgba(255,255,255,.14)}
+.tkl{color:#2a1700;background:linear-gradient(135deg,#ffc83d,#ff8a4c);font-size:.78rem;padding:.8rem 1.1rem}
+.tkl i{background:#2a1700}
+.ti{display:inline-flex;align-items:center;gap:.55rem;padding:.6rem 0 .6rem 1.2rem;font-weight:700;font-size:1.02rem}
+.ti::after{content:"\2726";margin-left:1.2rem;color:#ffd166;opacity:.75}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:.85rem;font-weight:800;color:#fff;background:hsl(var(--h) 62% 48%);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+@media(max-width:640px){.ti{font-size:.95rem;padding-left:1rem}.av{width:28px;height:28px}}
+
+/* scroll visuals */
+#sp{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#5b5bf0,#a78bfa,#14b8a6);z-index:60;pointer-events:none}
+#up{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:calc(1rem + env(safe-area-inset-bottom));z-index:12;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;color:#fff;font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,#5b5bf0,#8b5cf6);box-shadow:0 12px 26px -6px rgba(91,91,240,.6);opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .25s,transform .25s}
+#up.show{opacity:1;transform:none;pointer-events:auto}
+.chips{scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent);padding-right:1.5rem}
+.chips::-webkit-scrollbar{display:none}
+.chips button{scroll-snap-align:start}
+@supports (animation-timeline: view()){
+  .row,.lb,.pf,.pfwrap,.hblock{animation:reveal linear backwards;animation-timeline:view();animation-range:entry 0% entry 38%}
+}
+@keyframes reveal{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<div id="sp" aria-hidden="true"></div>
+<button id="up" aria-label="Back to top">↑</button>
 <div class="movebar adm" id="moveBar" hidden>
   <span>Moving <b id="movName"></b>. Open the destination folder, then tap Move here.</span>
   <span><button class="pri" id="moveHere">Move here</button><button id="moveCancel">Cancel</button></span>
@@ -302,7 +371,7 @@ div.hot{min-height:64px}
   </div>
 </header>
 <main class="wrap">
-  <div class="ticker" id="ticker" role="region" aria-label="Highlights" hidden><span class="tkl"><i></i>100% club</span><div class="tkv"><div class="track" id="track"></div></div></div>
+  <div class="ticker" id="ticker" role="region" aria-label="Highlights" hidden><span class="tkl"><i></i>🏆 100% club</span><div class="tkv"><div class="track" id="track"></div></div></div>
   <section class="owner adm" id="owner" aria-label="Owner tools">
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
@@ -319,7 +388,7 @@ div.hot{min-height:64px}
   <div class="tiles" id="tiles"></div>
   <section id="hot" aria-label="Most active quizzes" hidden></section>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v7</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v8</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -465,7 +534,7 @@ function fileRows(rows, showPath) {
       <span class="chip" aria-hidden="true">${ch.l}</span>
       <span><button class="ttl" data-a="open">${esc(pretty(f.name))}</button><span class="sub"><span class="kind">${ch.k}</span>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span></span>
       <span class="meta"><span class="kind">${ch.k}</span><br>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span>
-      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<details class="more"><summary aria-label="More actions">\u22ef</summary><div class="menu"><button data-a="ren">\u270f\ufe0f Rename</button><button data-a="mv">\ud83d\udcc2 Move</button><button data-a="dl">\u2b07\ufe0f Download</button><button data-a="rm">\ud83d\uddd1\ufe0f Delete</button></div></details></span>
+      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<details class="more"><summary aria-label="More actions">\u22ef</summary><div class="menu">${isQuiz(f) ? '<button data-a="ft">' + (isFeatured(f) ? '\u2606 Remove from home' : '\u2b50 Feature on home') + '</button>' : ''}<button data-a="ren">\u270f\ufe0f Rename</button><button data-a="mv">\ud83d\udcc2 Move</button><button data-a="dl">\u2b07\ufe0f Download</button><button data-a="rm">\ud83d\uddd1\ufe0f Delete</button></div></details></span>
     </div>`; }).join('') : `<div class="empty">${loaded ? 'Nothing here yet.' : 'Loading\u2026'}</div>`;
 }
 function folderTiles(id) {
@@ -658,31 +727,38 @@ function analyze(rows) {
 }
 function perfectHtml(list, me) {
   if (!list.length) return '';
-  return `<div class="pfwrap"><div class="pfhead">🎉 Latest 100% scores <small>Congratulations to our star students!</small></div><div class="pfgrid">`
+  return `<div class="pfwrap"><div class="pfhead">🎉 100% this week <small>All classes · last 7 days</small></div><div class="pfgrid">`
     + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">💯</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}</small></span><span class="pft">${r.score}/${r.total}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
     + `</div></div>`;
 }
 let hotRows = [];
+const isFeatured = f => !!(f.properties && f.properties.featured === '1');
 function renderHot() {
   const box = $('hot'); if (!box) return;
-  if (showBoard || nav.length || !hotRows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const feat = files.find(f => isFeatured(f) && /html/.test(f.mimeType || ''));
+  if (showBoard || nav.length || (!feat && !hotRows.length)) { box.hidden = true; box.innerHTML = ''; return; }
   const base = q => String(q).replace(/\s*\u00b7\s*Level\s*\d+\s*$/i, '').trim();
+  const featKey = feat ? pretty(feat.name).toLowerCase() : '';
   const stat = new Map();
   hotRows.forEach(r => {
-    const k = base(r.quiz), x = stat.get(k) || {name: k, n: 0, who: new Set(), cls: new Map()};
+    const k = base(r.quiz); if (k.toLowerCase() === featKey) return;
+    const x = stat.get(k) || {name: k, n: 0, who: new Set(), cls: new Map()};
     x.n++; x.who.add(r.name); x.cls.set(r.cls, (x.cls.get(r.cls) || 0) + 1); stat.set(k, x);
   });
-  const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 5);
+  const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 3);
   const byName = new Map();
   files.forEach(f => { if (/html/.test(f.mimeType || '')) { const k = pretty(f.name).toLowerCase(); if (!byName.has(k)) byName.set(k, f); } });
-  box.innerHTML = '<h2>\ud83d\udd25 Most active quizzes <small>by attempts</small></h2><div class="hotlist">' + top.map((x, i) => {
+  const where = feat && feat.path && feat.path.length ? [normClass(feat.path[0].name), ...feat.path.slice(1).map(p => p.name)].join(' \u203a ') : '';
+  const featHtml = feat ? `<div class="hblock"><h2>\u2b50 Featured quiz</h2><button class="feat" data-id="${esc(feat.id)}"><span class="featTitle">${esc(pretty(feat.name))}</span>${where ? `<span class="featMeta">${esc(where)}</span>` : ''}<span class="featGo">Start quiz \u2192</span></button></div>` : '';
+  const actHtml = top.length ? `<div class="hblock"><h2>\ud83d\udd25 Most active <small>top 3 by attempts</small></h2><div class="hotlist">` + top.map((x, i) => {
     const f = byName.get(x.name.toLowerCase());
     const cls = [...x.cls.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     const inner = `<span class="rk">${i + 1}</span><span class="who"><b>${esc(x.name)}</b><small>${cls && cls !== 'General' ? esc(cls) + ' \u00b7 ' : ''}${x.who.size} student${x.who.size === 1 ? '' : 's'}</small></span><span class="sc">${x.n}<small>attempt${x.n === 1 ? '' : 's'}</small></span>`;
     const c = 'lb hot' + (i < 3 ? ' top' : '');
     return f ? `<button class="${c}" data-id="${esc(f.id)}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
-  }).join('') + '</div>';
-  box.hidden = false;
+  }).join('') + '</div></div>' : '';
+  box.innerHTML = `<div class="homegrid${featHtml && actHtml ? ' two' : ''}">${featHtml}${actHtml}</div>`;
+  box.hidden = !(featHtml || actHtml);
 }
 $('hot').addEventListener('click', e => {
   const b = e.target.closest('[data-id]'); if (!b) return;
@@ -698,8 +774,10 @@ async function loadTicker() {
   const A = analyze(rows);
   hotRows = rows; renderHot();
   /* the bar shows the most recent 100% scores from every class, newest first */
-  const recent = A.perfect.slice().sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).slice(0, 15);
-  const items = recent.map(r => `<span class="ti">\ud83c\udf89 Congratulations <b>${esc(r.name)}</b> on scoring 100% in ${esc(r.quiz)}!${ago(r.ts) ? ` <em>${esc(ago(r.ts))}</em>` : ''}</span>`);
+  const seen = new Set(), recent = [];
+  A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5).sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).forEach(r => { if (recent.length < 15 && !seen.has(r.name)) { seen.add(r.name); recent.push(r); } });
+  const hue = n => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const items = recent.map(r => `<span class="ti"><i class="av" style="--h:${hue(r.name)}">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</span>`);
   if (!items.length) { box.hidden = true; return; }
   const tr = $('track'), unit = items.join('');
   box.hidden = false; tr.style.animation = 'none'; tr.innerHTML = unit;
@@ -734,7 +812,7 @@ async function renderBoard() {
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2></div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
     + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
-    + perfectHtml(A.perfect.filter(r => (!boardClass || r.cls === boardClass) && (!boardQuiz || r.quiz === boardQuiz)), me)
+    + perfectHtml(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5), me)
     + (shown.length ? shown.map((r, i) => `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
       <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
@@ -1049,6 +1127,12 @@ $('list').onclick = async e => {
       await g(`${API}/files/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{type: isQ ? 'lesson' : 'quiz'}})});
       toast(isQ ? 'Now a lesson' : 'Marked as quiz'); await load();
     }
+    if (a === 'ft') {
+      const was = isFeatured(f), put = (fid, v) => g(`${API}/files/${fid}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{featured:v}})});
+      for (const o of files.filter(x => isFeatured(x) && x.id !== id)) await put(o.id, null);
+      await put(id, was ? null : '1');
+      toast(was ? 'Removed from the home page' : '\u2b50 Featured on the home page'); await load();
+    }
     if (a === 'mv') { moving = {id, name:f.name, parentId:f.parentId, isFolder:false}; startMove(); }
     if (a === 'dl') {
       const blob = await (await g(`${API}/files/${id}?alt=media`)).blob(), l = document.createElement('a');
@@ -1096,6 +1180,14 @@ $('file').onchange = e => { uploadMany(e.target.files); e.target.value = ''; };
 addEventListener('dragover', e => { if (token && !showBoard) e.preventDefault(); });
 addEventListener('drop', e => { if (token && !showBoard) { e.preventDefault(); uploadMany(e.dataTransfer.files); } });
 
+(function () {
+  const bar = $('sp'), up = $('up'), de = document.documentElement; let tick = false;
+  const upd = () => { tick = false; const m = de.scrollHeight - de.clientHeight, y = window.scrollY || de.scrollTop; bar.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, y / m) : 0) + ')'; up.classList.toggle('show', y > 500); };
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, {passive: true});
+  addEventListener('resize', upd);
+  up.onclick = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  upd();
+})();
 start();
 loadTicker(); setInterval(loadTicker, 120000);
 </script>
