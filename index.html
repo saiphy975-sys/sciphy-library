@@ -324,14 +324,21 @@ button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow
 .featGo{align-self:flex-start;margin-top:.5rem;padding:.45rem 1rem;border-radius:999px;background:#fff;color:#3730a3;font-weight:700;font-size:.9rem}
 @media(max-width:760px){.homegrid.two{grid-template-columns:1fr}}
 
-/* 100% bar: names only, given pride of place */
-.ticker{margin:0 0 1.4rem;min-height:60px;border-radius:22px;background:linear-gradient(100deg,#0f1544,#2a2f8f 62%,#0e7c74);box-shadow:0 20px 40px -16px rgba(42,47,143,.6),inset 0 0 0 1px rgba(255,255,255,.14)}
-.tkl{color:#2a1700;background:linear-gradient(135deg,#ffc83d,#ff8a4c);font-size:.78rem;padding:.8rem 1.1rem}
-.tkl i{background:#2a1700}
-.ti{display:inline-flex;align-items:center;gap:.55rem;padding:.6rem 0 .6rem 1.2rem;font-weight:700;font-size:1.02rem}
-.ti::after{content:"\2726";margin-left:1.2rem;color:#ffd166;opacity:.75}
-.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:.85rem;font-weight:800;color:#fff;background:hsl(var(--h) 62% 48%);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-@media(max-width:640px){.ti{font-size:.95rem;padding-left:1rem}.av{width:28px;height:28px}}
+/* 100% bar: light, clean, easy to read while it moves */
+.ticker{align-items:center;margin:0 0 1.4rem;min-height:64px;border-radius:999px;color:var(--ink);background:#fff;border:1px solid #ebe8fb;box-shadow:0 16px 36px -16px rgba(99,102,241,.4),0 2px 6px rgba(16,24,40,.05)}
+.tkl{flex:none;margin:7px;padding:.6rem 1.05rem;border-radius:999px;color:#fff;font-size:.78rem;letter-spacing:.09em;background:linear-gradient(135deg,#6366f1,#d946ef);box-shadow:0 6px 14px -4px rgba(147,51,234,.55)}
+.tkl i{background:#fff}
+.tkv{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 36px),transparent)}
+.track{align-items:center;backface-visibility:hidden}
+.ti{display:inline-flex;align-items:center;gap:.6rem;padding:.7rem 0 .7rem 1.3rem;font-size:.98rem;font-weight:600;color:#3f4468}
+.ti::after{content:"\2726";margin-left:1.3rem;color:#c4b5fd;font-size:.9rem}
+.cg{white-space:nowrap}
+.ti b.nm{display:inline-flex;align-items:center;gap:.45rem;padding:.28rem .85rem .28rem .3rem;border-radius:999px;font-weight:800;color:hsl(var(--h) 62% 26%);background:hsl(var(--h) 90% 95%);box-shadow:inset 0 0 0 1px hsl(var(--h) 70% 85%)}
+.av{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-style:normal;font-size:.78rem;font-weight:800;color:#fff;background:hsl(var(--h) 62% 50%);box-shadow:none}
+.ticker:active .track{animation-play-state:paused}
+@media(hover:none){.ticker:hover .track{animation-play-state:running}}
+@keyframes tk{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media(max-width:640px){.ticker{min-height:56px}.tkl{margin:5px;padding:.5rem .8rem;font-size:.7rem}.ti{font-size:.92rem;padding-left:1rem;gap:.5rem}.ti::after{margin-left:1rem}.av{width:24px;height:24px}}
 
 /* scroll visuals */
 #sp{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#5b5bf0,#a78bfa,#14b8a6);z-index:60;pointer-events:none}
@@ -388,7 +395,7 @@ button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow
   <div class="tiles" id="tiles"></div>
   <section id="hot" aria-label="Most active quizzes" hidden></section>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v8</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v9</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -776,14 +783,17 @@ async function loadTicker() {
   /* the bar shows the most recent 100% scores from every class, newest first */
   const seen = new Set(), recent = [];
   A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5).sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).forEach(r => { if (recent.length < 15 && !seen.has(r.name)) { seen.add(r.name); recent.push(r); } });
-  const hue = n => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const items = recent.map(r => `<span class="ti"><i class="av" style="--h:${hue(r.name)}">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</span>`);
+  const HUES = [255, 292, 330, 200, 168, 28, 48, 350], hue = n => HUES[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
+  const items = recent.map(r => `<span class="ti"><span class="cg">\ud83c\udf89 Congratulations</span><b class="nm" style="--h:${hue(r.name)}"><i class="av">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</b></span>`);
   if (!items.length) { box.hidden = true; return; }
   const tr = $('track'), unit = items.join('');
+  const sig = unit + '|' + (tr.parentElement.clientWidth || 0);
+  if (tr.dataset.sig === sig && !box.hidden) return;   // nothing new: keep scrolling without a restart
+  tr.dataset.sig = sig;
   box.hidden = false; tr.style.animation = 'none'; tr.innerHTML = unit;
   const w = tr.scrollWidth || 600, k = Math.max(1, Math.ceil((tr.parentElement.clientWidth || 600) / w));
   tr.innerHTML = unit.repeat(k * 2);
-  tr.style.setProperty('--dur', Math.max(18, Math.round(k * w / 55)) + 's'); tr.style.animation = '';
+  tr.style.setProperty('--dur', Math.max(22, Math.round(k * w / 48)) + 's'); tr.style.animation = '';
 }
 async function renderBoard() {
   let remote = [], note = '', status = '';
