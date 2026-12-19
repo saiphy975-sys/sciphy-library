@@ -1314,4 +1314,34 @@ async function putHtml(name, text, folderId, isQuiz) {
 }
 async function putFile(file, folderId, isQuiz) {
   const mime = mimeFor(file.name);
-  const meta = {name
+  const meta = {name:file.name, parents:[folderId], mimeType:mime};
+  if (isQuiz && mime === 'text/html') meta.properties = {type:'quiz'};
+  const created = await (await g(`${API}/files`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(meta)})).json();
+  await g(`${UP}/files/${created.id}?uploadType=media`, {method:'PATCH', headers:{'Content-Type':mime}, body:file});
+}
+async function uploadMany(fl) {
+  if (showBoard) return toast('Go to a folder first.');
+  const ok = [...fl].filter(f => /\.(html?|pdf|png|jpe?g|gif|webp)$/i.test(f.name));
+  if (!ok.length) return toast('Only .html, .pdf, and image files can be uploaded.');
+  const folderId = currentFolderId(), isQuiz = $('isquiz').checked;
+  try { let n = 0; for (const f of ok) { toast(`Uploading ${++n} of ${ok.length}\u2026`); await putFile(f, folderId, isQuiz); } toast(`Saved ${ok.length} file${ok.length>1?'s':''} to ${nav.length ? nav.map(n=>n.name).join(' > ') : 'Home'}`); await load(); }
+  catch (e) { toast(errMsg(e)); }
+}
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => { uploadMany(e.target.files); e.target.value = ''; };
+addEventListener('dragover', e => { if (token && !showBoard) e.preventDefault(); });
+addEventListener('drop', e => { if (token && !showBoard) { e.preventDefault(); uploadMany(e.dataTransfer.files); } });
+
+(function () {
+  const bar = $('sp'), up = $('up'), de = document.documentElement; let tick = false;
+  const upd = () => { tick = false; const m = de.scrollHeight - de.clientHeight, y = window.scrollY || de.scrollTop; bar.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, y / m) : 0) + ')'; up.classList.toggle('show', y > 500); };
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, {passive: true});
+  addEventListener('resize', upd);
+  up.onclick = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  upd();
+})();
+start();
+loadTicker(); setInterval(loadTicker, 120000);
+</script>
+</body>
+</html>
