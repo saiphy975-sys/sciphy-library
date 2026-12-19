@@ -352,6 +352,10 @@ button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow
 }
 @keyframes reveal{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===== v10: Recommended quizzes ===== */
+#hot .rech{margin:0 0 .75rem;font-size:1.35rem;font-weight:800;letter-spacing:-.02em}
+.featTag{align-self:flex-start;margin-bottom:auto;padding:.25rem .75rem;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
@@ -382,6 +386,7 @@ button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow
   <section class="owner adm" id="owner" aria-label="Owner tools">
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
+    <div class="where">⭐ Recommended on home: <b id="recName">latest quiz (automatic)</b> <button id="recClear" hidden style="min-height:34px;padding:.2rem .7rem;margin-left:.4rem">Clear</button></div>
     <div id="createTools" class="tools">
       <button class="pri" id="pick">⬆️ Upload files</button>
       <button id="newfolder">📁 New folder</button>
@@ -395,7 +400,7 @@ button.feat:hover{border-color:transparent;transform:translateY(-3px);box-shadow
   <div class="tiles" id="tiles"></div>
   <section id="hot" aria-label="Most active quizzes" hidden></section>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v9</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v10</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -541,7 +546,7 @@ function fileRows(rows, showPath) {
       <span class="chip" aria-hidden="true">${ch.l}</span>
       <span><button class="ttl" data-a="open">${esc(pretty(f.name))}</button><span class="sub"><span class="kind">${ch.k}</span>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span></span>
       <span class="meta"><span class="kind">${ch.k}</span><br>${new Date(f.modifiedTime).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</span>
-      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<details class="more"><summary aria-label="More actions">\u22ef</summary><div class="menu">${isQuiz(f) ? '<button data-a="ft">' + (isFeatured(f) ? '\u2606 Remove from home' : '\u2b50 Feature on home') + '</button>' : ''}<button data-a="ren">\u270f\ufe0f Rename</button><button data-a="mv">\ud83d\udcc2 Move</button><button data-a="dl">\u2b07\ufe0f Download</button><button data-a="rm">\ud83d\uddd1\ufe0f Delete</button></div></details></span>
+      <span class="acts adm">${/html/.test(f.mimeType) ? '<button data-a="edit">Edit</button><button data-a="qz">' + (ch.k === 'Quiz' ? 'Quiz \u2713' : 'Make quiz') + '</button>' : ''}<details class="more"><summary aria-label="More actions">\u22ef</summary><div class="menu">${isQuiz(f) ? '<button data-a="ft">' + (isFeatured(f) ? '\u2606 Remove recommendation' : '\u2b50 Recommend on home') + '</button>' : ''}<button data-a="ren">\u270f\ufe0f Rename</button><button data-a="mv">\ud83d\udcc2 Move</button><button data-a="dl">\u2b07\ufe0f Download</button><button data-a="rm">\ud83d\uddd1\ufe0f Delete</button></div></details></span>
     </div>`; }).join('') : `<div class="empty">${loaded ? 'Nothing here yet.' : 'Loading\u2026'}</div>`;
 }
 function folderTiles(id) {
@@ -742,31 +747,43 @@ let hotRows = [];
 const isFeatured = f => !!(f.properties && f.properties.featured === '1');
 function renderHot() {
   const box = $('hot'); if (!box) return;
-  const feat = files.find(f => isFeatured(f) && /html/.test(f.mimeType || ''));
-  if (showBoard || nav.length || (!feat && !hotRows.length)) { box.hidden = true; box.innerHTML = ''; return; }
+  const isHtml = f => /html/.test(f.mimeType || ''), key = f => pretty(f.name).toLowerCase();
+  const chosen = files.find(f => isFeatured(f) && isHtml(f));
+  const rn = $('recName'); if (rn) { rn.textContent = chosen ? pretty(chosen.name) : 'latest quiz (automatic)'; $('recClear').hidden = !chosen; }
+  if (showBoard || nav.length || (!hotRows.length && !files.some(isQuiz))) { box.hidden = true; box.innerHTML = ''; return; }
   const base = q => String(q).replace(/\s*\u00b7\s*Level\s*\d+\s*$/i, '').trim();
-  const featKey = feat ? pretty(feat.name).toLowerCase() : '';
   const stat = new Map();
   hotRows.forEach(r => {
-    const k = base(r.quiz); if (k.toLowerCase() === featKey) return;
+    const k = base(r.quiz); if (chosen && k.toLowerCase() === key(chosen)) return;
     const x = stat.get(k) || {name: k, n: 0, who: new Set(), cls: new Map()};
     x.n++; x.who.add(r.name); x.cls.set(r.cls, (x.cls.get(r.cls) || 0) + 1); stat.set(k, x);
   });
-  const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 3);
+  const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 2);
   const byName = new Map();
-  files.forEach(f => { if (/html/.test(f.mimeType || '')) { const k = pretty(f.name).toLowerCase(); if (!byName.has(k)) byName.set(k, f); } });
-  const where = feat && feat.path && feat.path.length ? [normClass(feat.path[0].name), ...feat.path.slice(1).map(p => p.name)].join(' \u203a ') : '';
-  const featHtml = feat ? `<div class="hblock"><h2>\u2b50 Featured quiz</h2><button class="feat" data-id="${esc(feat.id)}"><span class="featTitle">${esc(pretty(feat.name))}</span>${where ? `<span class="featMeta">${esc(where)}</span>` : ''}<span class="featGo">Start quiz \u2192</span></button></div>` : '';
-  const actHtml = top.length ? `<div class="hblock"><h2>\ud83d\udd25 Most active <small>top 3 by attempts</small></h2><div class="hotlist">` + top.map((x, i) => {
+  files.forEach(f => { if (isHtml(f) && !byName.has(key(f))) byName.set(key(f), f); });
+  /* the owner's pick; if none is set, the quiz added or changed most recently */
+  let pick = chosen, tag = 'Picked for you';
+  if (!pick) {
+    const used = new Set(top.map(x => x.name.toLowerCase())); tag = 'Recently updated';
+    pick = files.filter(isQuiz).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime)).find(f => !used.has(key(f)));
+  }
+  const where = pick && pick.path && pick.path.length ? [normClass(pick.path[0].name), ...pick.path.slice(1).map(p => p.name)].join(' \u203a ') : '';
+  const pickHtml = pick ? `<div class="hblock"><button class="feat" data-id="${esc(pick.id)}"><span class="featTag">${tag}</span><span class="featTitle">${esc(pretty(pick.name))}</span>${where ? `<span class="featMeta">${esc(where)}</span>` : ''}<span class="featGo">Start quiz \u2192</span></button></div>` : '';
+  const actHtml = top.length ? `<div class="hblock"><div class="hotlist">` + top.map((x, i) => {
     const f = byName.get(x.name.toLowerCase());
     const cls = [...x.cls.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const inner = `<span class="rk">${i + 1}</span><span class="who"><b>${esc(x.name)}</b><small>${cls && cls !== 'General' ? esc(cls) + ' \u00b7 ' : ''}${x.who.size} student${x.who.size === 1 ? '' : 's'}</small></span><span class="sc">${x.n}<small>attempt${x.n === 1 ? '' : 's'}</small></span>`;
-    const c = 'lb hot' + (i < 3 ? ' top' : '');
+    const inner = `<span class="rk">${i + 1}</span><span class="who"><b>${esc(x.name)}</b><small>\ud83d\udd25 ${cls && cls !== 'General' ? esc(cls) + ' \u00b7 ' : ''}${x.who.size} student${x.who.size === 1 ? '' : 's'}</small></span><span class="sc">${x.n}<small>attempt${x.n === 1 ? '' : 's'}</small></span>`;
+    const c = 'lb hot top';
     return f ? `<button class="${c}" data-id="${esc(f.id)}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
   }).join('') + '</div></div>' : '';
-  box.innerHTML = `<div class="homegrid${featHtml && actHtml ? ' two' : ''}">${featHtml}${actHtml}</div>`;
-  box.hidden = !(featHtml || actHtml);
+  box.innerHTML = (pickHtml || actHtml ? '<h2 class="rech">\u2b50 Recommended quizzes</h2>' : '') + `<div class="homegrid${pickHtml && actHtml ? ' two' : ''}">${pickHtml}${actHtml}</div>`;
+  box.hidden = !(pickHtml || actHtml);
 }
+$('recClear').onclick = async () => {
+  const c = files.find(isFeatured); if (!c) return;
+  try { await g(`${API}/files/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{featured:null}})}); toast('Recommendation cleared'); await load(); }
+  catch (e) { toast(errMsg(e)); }
+};
 $('hot').addEventListener('click', e => {
   const b = e.target.closest('[data-id]'); if (!b) return;
   const f = files.find(x => x.id === b.dataset.id); if (!f) return;
@@ -1141,7 +1158,7 @@ $('list').onclick = async e => {
       const was = isFeatured(f), put = (fid, v) => g(`${API}/files/${fid}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{featured:v}})});
       for (const o of files.filter(x => isFeatured(x) && x.id !== id)) await put(o.id, null);
       await put(id, was ? null : '1');
-      toast(was ? 'Removed from the home page' : '\u2b50 Featured on the home page'); await load();
+      toast(was ? 'Recommendation removed' : '\u2b50 Recommended on the home page'); await load();
     }
     if (a === 'mv') { moving = {id, name:f.name, parentId:f.parentId, isFolder:false}; startMove(); }
     if (a === 'dl') {
