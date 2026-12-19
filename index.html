@@ -412,6 +412,44 @@ button.hot:hover{border-color:transparent}
 .hotlist .hot:nth-child(1){background:linear-gradient(135deg,#4338ca,#7c3aed 55%,#db2777);box-shadow:0 18px 36px -16px rgba(124,58,237,.55)}
 .hotlist .hot:nth-child(2){background:linear-gradient(135deg,#0f766e,#0891b2 55%,#2563eb);box-shadow:0 18px 36px -16px rgba(8,145,178,.55)}
 @media(max-width:640px){.tile,.tileOpen,.tile.boardTile{min-height:164px}.tileOpen,.tile.boardTile{padding:1.15rem}.tile .l{font-size:1.3rem}}
+
+/* ===== v13: five equal home tiles ===== */
+.tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));grid-auto-rows:1fr;gap:1.1rem}
+.tile,.tileOpen,.tile.boardTile,.tile.recTile,.tile.topTile{min-height:268px}
+.tileOpen,.tile.boardTile,.tile.recTile,.tile.topTile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.5rem;width:100%;height:100%;padding:1.3rem;text-align:left;border:0;border-radius:var(--r)}
+.tileOpen{background:none}
+.tile.recTile,.tile.topTile{position:relative}
+.tileOpen::after,.tile.boardTile::after{display:none!important}
+.th{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;width:100%}
+.tile .ic{margin:0;flex:none}
+.tg{padding:.3rem .8rem;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tile .l{margin:.35rem 0 0;font-size:1.45rem;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.tile .l .ar{display:inline-block;margin-left:.15rem;transition:transform .2s}
+.tile:hover .l .ar{transform:translateX(5px)}
+.zone{display:flex;flex-direction:column;gap:.4rem;width:100%;min-height:108px}
+.tile .n{font-size:.88rem;color:rgba(255,255,255,.85)}
+.go{margin-top:auto;align-self:flex-start;padding:.5rem 1.05rem;border-radius:999px;background:#fff;color:#3730a3;font-size:.9rem;font-weight:700;line-height:1.2;box-shadow:0 8px 18px -8px rgba(0,0,0,.35);transition:transform .2s}
+.tile[data-g] .go{color:var(--g1)}
+.tile:hover .go{transform:translateX(4px)}
+.qn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:1.1rem;font-weight:700;line-height:1.25}
+.rw{display:flex;align-items:center;gap:.5rem;width:100%;min-height:34px;padding:.25rem .7rem .25rem .3rem;border-radius:999px;background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:.9rem;text-align:left}
+.rw b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rw em{flex:none;font-style:normal;font-size:.8rem;opacity:.92}
+.rw .av{flex:none}
+button.rw{border:0;font:inherit;font-size:.9rem;cursor:pointer;transition:background .15s,transform .15s}
+button.rw:hover{background:rgba(255,255,255,.28);border-color:transparent}
+button.rw:active{transform:scale(.98)}
+.rkb{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.3);font-style:normal;font-weight:800;font-size:.8rem}
+.art{position:absolute;right:-18px;top:-18px;width:150px;height:150px;opacity:.2;z-index:-1;pointer-events:none}
+.wm{position:absolute;right:.8rem;bottom:-1rem;z-index:-1;pointer-events:none;user-select:none;font-size:7.5rem;font-weight:800;line-height:1;letter-spacing:-.05em;color:rgba(255,255,255,.16)}
+.tileActs{top:auto;bottom:12px;right:10px}
+.tile.sk .tileOpen{min-height:268px}
+@media(max-width:640px){
+  .tile,.tileOpen,.tile.boardTile,.tile.recTile,.tile.topTile{min-height:256px}
+  .tileOpen,.tile.boardTile,.tile.recTile,.tile.topTile{padding:1.15rem}
+  .tile .l{font-size:1.35rem}
+  .wm{font-size:6.5rem}
+}
 </style>
 </head>
 <body>
@@ -454,9 +492,8 @@ button.hot:hover{border-color:transparent}
   </section>
   <div class="crumbrow"><div id="crumb"></div><button class="wa" id="shareHere">💬 Share on WhatsApp</button></div>
   <div class="tiles" id="tiles"></div>
-  <section id="hot" aria-label="Most active quizzes" hidden></section>
   <div id="list"></div>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v12</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v13</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -606,11 +643,14 @@ function fileRows(rows, showPath) {
     </div>`; }).join('') : `<div class="empty">${loaded ? 'Nothing here yet.' : 'Loading\u2026'}</div>`;
 }
 function folderTiles(id) {
-  return subfoldersOf(id).map((f, gi) => {
-    const c = colorFor(f.id), cnt = filesOf(f.id).length + subfoldersOf(f.id).length;
-    return `<div class="tile" data-g="${gi % 8}" style="--c:${c}">
+  const FS = subfoldersOf(id).slice();
+  if (!nav.length) FS.sort((a, b) => { const x = classNum(a.name), y = classNum(b.name); return x && y ? y - x : x ? -1 : y ? 1 : a.name.localeCompare(b.name); });
+  return FS.map((f, gi) => {
+    const c = colorFor(f.id), cnt = filesOf(f.id).length + subfoldersOf(f.id).length, n = classNum(f.name);
+    return `<div class="tile" data-g="${gi % 8}" style="--c:${c}">${ART.orbit}${n ? `<span class="wm" aria-hidden="true">${ROMAN[n]}</span>` : ''}
       <button class="tileOpen" data-id="${f.id}" data-name="${esc(f.name)}">
-        <span class="ic" aria-hidden="true">${iconFor(f.name, f.id)}</span><span class="l">${esc(f.name)}</span><span class="n">${cnt} item${cnt === 1 ? '' : 's'}</span>
+        ${head(iconFor(f.name, f.id), n ? 'Class ' + n : 'Folder')}<span class="l">${esc(f.name)}</span>
+        <span class="zone"><span class="n">${cnt} item${cnt === 1 ? '' : 's'}</span><span class="go">Open \u2192</span></span>
       </button>
       <span class="tileActs adm">
         <button data-fa="ren" data-id="${f.id}" data-name="${esc(f.name)}" title="Rename">\u270f\ufe0f</button>
@@ -620,15 +660,14 @@ function folderTiles(id) {
     </div>`;
   }).join('');
 }
-const skeletons = () => ['🔬','🧪','⚛️','🧬'].map(e => `<div class="tile sk" style="--c:#5b6cff"><div class="tileOpen"><span class="ic">${e}</span><span class="l">.</span><span class="n">.</span></div></div>`).join('');
+const skeletons = () => ['\ud83d\udd2c','\ud83e\uddea','\ud83c\udfc6','\u2b50','\ud83d\udd25'].map(e => `<div class="tile sk" style="--c:#5b6cff"><div class="tileOpen"><span class="ic">${e}</span><span class="l">.</span><span class="n">.</span></div></div>`).join('');
 async function render() {
-  renderCrumb(); renderHot();
+  renderCrumb(); updateRecLine();
   $('herePath').textContent = nav.length ? nav.map(n => n.name).join(' / ') : 'Home';
   $('createTools').style.display = showBoard ? 'none' : '';
   if (showBoard) { $('tiles').innerHTML = ''; await renderBoard(); return; }
   const fid = currentFolderId();
-  const boardTile = nav.length === 0 ? `<button class="tile boardTile" data-g="gold" style="--c:#c9962c"><span class="ic">\ud83c\udfc6</span><span class="l">Leaderboard</span><span class="n">Top scores</span></button>` : '';
-  $('tiles').innerHTML = (!loaded && !nav.length ? skeletons() : folderTiles(fid)) + boardTile;
+  $('tiles').innerHTML = homeHtml();
   const here = filesOf(fid), hasSub = allFolders.some(x => x.parentId === fid);
   $('list').innerHTML = (!loaded && !nav.length) || (loaded && !here.length && (!nav.length || hasSub)) ? '' : fileRows(here, false);
 }
@@ -637,6 +676,8 @@ $('crumb').onclick = e => {
   showBoard = false; nav = Number(i) < 0 ? [] : nav.slice(0, Number(i) + 1); render();
 };
 $('tiles').onclick = async e => {
+  const q = e.target.closest('[data-qid]');
+  if (q) { const f = files.find(x => x.id === q.dataset.qid); if (f) Promise.resolve(openAny(f)).catch(err => toast(errMsg(err))); return; }
   if (e.target.closest('.boardTile')) { showBoard = true; render(); return; }
   const fa = e.target.closest('[data-fa]');
   if (fa) { await folderAction(fa.dataset.fa, fa.dataset.id, fa.dataset.name, fa.dataset.parent); return; }
@@ -801,50 +842,78 @@ function perfectHtml(list, me) {
 }
 let hotRows = [];
 const isFeatured = f => !!(f.properties && f.properties.featured === '1');
-function renderHot() {
-  const box = $('hot'); if (!box) return;
-  const isHtml = f => /html/.test(f.mimeType || ''), key = f => pretty(f.name).toLowerCase();
-  const chosen = files.find(f => isFeatured(f) && isHtml(f));
-  const rn = $('recName'); if (rn) { rn.textContent = chosen ? pretty(chosen.name) : 'latest quiz (automatic)'; $('recClear').hidden = !chosen; }
-  if (showBoard || nav.length || (!hotRows.length && !files.some(isQuiz))) { box.hidden = true; box.innerHTML = ''; return; }
+const avHue = n => [255, 292, 330, 200, 168, 28, 48, 350][[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 8];
+const ART = {
+  orbit: '<svg class="art" viewBox="0 0 120 120" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><ellipse cx="60" cy="60" rx="54" ry="20"/><ellipse cx="60" cy="60" rx="54" ry="20" transform="rotate(60 60 60)"/><ellipse cx="60" cy="60" rx="54" ry="20" transform="rotate(120 60 60)"/><circle cx="60" cy="60" r="7" fill="#fff"/><circle cx="112" cy="60" r="4" fill="#fff"/></svg>',
+  trophy: '<svg class="art" viewBox="0 0 120 120" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M38 20h44v26a22 22 0 0 1-44 0z" fill="rgba(255,255,255,.35)"/><path d="M38 28H24v8a16 16 0 0 0 16 16M82 28h14v8a16 16 0 0 1-16 16"/><path d="M60 68v18M42 100h36M48 86h24v14H48z"/><path d="M104 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="none"/></svg>',
+  star: '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10l12 36 36 12-36 12-12 36-12-36-36-12 36-12z" fill="#fff"/><path d="M100 8l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#fff"/><circle cx="18" cy="96" r="5" fill="#fff"/></svg>',
+  bars: '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g fill="#fff"><rect x="14" y="66" width="22" height="42" rx="6"/><rect x="49" y="40" width="22" height="68" rx="6"/><rect x="84" y="14" width="22" height="94" rx="6"/></g></svg>'
+};
+const head = (icon, tag) => `<span class="th"><span class="ic" aria-hidden="true">${icon}</span>${tag ? `<span class="tg">${esc(tag)}</span>` : ''}</span>`;
+const isHtmlFile = f => /html/.test(f.mimeType || '');
+const featuredFile = () => files.find(f => isFeatured(f) && isHtmlFile(f));
+
+function updateRecLine() {
+  const chosen = featuredFile(), rn = $('recName');
+  if (rn) { rn.textContent = chosen ? pretty(chosen.name) : 'latest quiz (automatic)'; $('recClear').hidden = !chosen; }
+}
+/* what the home tiles show: owner's pick (or newest quiz), top 2 quizzes, top 3 active students */
+function computeHome() {
+  const key = f => pretty(f.name).toLowerCase(), chosen = featuredFile();
   const base = q => String(q).replace(/\s*\u00b7\s*Level\s*\d+\s*$/i, '').trim();
-  const stat = new Map();
+  const stat = new Map(), uc = new Map();
   hotRows.forEach(r => {
+    if (r.name) uc.set(r.name, (uc.get(r.name) || 0) + 1);
     const k = base(r.quiz); if (chosen && k.toLowerCase() === key(chosen)) return;
-    const x = stat.get(k) || {name: k, n: 0, who: new Set(), cls: new Map()};
-    x.n++; x.who.add(r.name); x.cls.set(r.cls, (x.cls.get(r.cls) || 0) + 1); stat.set(k, x);
+    const x = stat.get(k) || {name: k, n: 0, who: new Set()};
+    x.n++; x.who.add(r.name); stat.set(k, x);
   });
   const top = [...stat.values()].sort((a, b) => b.n - a.n || b.who.size - a.who.size).slice(0, 2);
-  const byName = new Map();
-  files.forEach(f => { if (isHtml(f) && !byName.has(key(f))) byName.set(key(f), f); });
-  /* the owner's pick; if none is set, the quiz added or changed most recently */
+  const users = [...uc.entries()].map(([name, n]) => ({name, n})).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 3);
+  const byName = new Map(); files.forEach(f => { if (isHtmlFile(f) && !byName.has(key(f))) byName.set(key(f), f); });
   let pick = chosen, tag = 'Picked for you';
   if (!pick) {
     const used = new Set(top.map(x => x.name.toLowerCase())); tag = 'Recently updated';
     pick = files.filter(isQuiz).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime)).find(f => !used.has(key(f)));
   }
-  const where = pick && pick.path && pick.path.length ? [normClass(pick.path[0].name), ...pick.path.slice(1).map(p => p.name)].join(' \u203a ') : '';
-  const pickHtml = pick ? `<div class="hblock"><button class="feat" data-id="${esc(pick.id)}"><span class="featTag">${tag}</span><span class="featTitle">${esc(pretty(pick.name))}</span>${where ? `<span class="featMeta">${esc(where)}</span>` : ''}<span class="featGo">Start quiz \u2192</span></button></div>` : '';
-  const actHtml = top.length ? `<div class="hblock"><div class="hotlist">` + top.map((x, i) => {
-    const f = byName.get(x.name.toLowerCase());
-    const cls = [...x.cls.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const inner = `<span class="rk">${i + 1}</span><span class="who"><b>${esc(x.name)}</b><small>\ud83d\udd25 ${cls && cls !== 'General' ? esc(cls) + ' \u00b7 ' : ''}${x.who.size} student${x.who.size === 1 ? '' : 's'}</small></span><span class="sc">${x.n}<small>attempt${x.n === 1 ? '' : 's'}</small></span>`;
-    const c = 'lb hot top';
-    return f ? `<button class="${c}" data-id="${esc(f.id)}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
-  }).join('') + '</div></div>' : '';
-  box.innerHTML = (pickHtml || actHtml ? '<h2 class="rech">\u2b50 Recommended quizzes</h2>' : '') + `<div class="homegrid${pickHtml && actHtml ? ' two' : ''}">${pickHtml}${actHtml}</div>`;
-  box.hidden = !(pickHtml || actHtml);
+  return {chosen, pick, tag, top, users, byName};
+}
+function homeTiles(D) {
+  const medals = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
+  const people = D.users.length
+    ? D.users.map((u, i) => `<span class="rw" title="${esc(u.name)} \u00b7 ${u.n} attempt${u.n === 1 ? '' : 's'}"><i class="av" style="--h:${avHue(u.name)}">${esc([...u.name][0].toUpperCase())}</i><b>${esc(u.name)}</b><em>${medals[i]}</em></span>`).join('')
+    : '<span class="n">Finish a quiz to appear here</span>';
+  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Top active')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
+
+  const p = D.pick;
+  const where = p && p.path && p.path.length ? [normClass(p.path[0].name), ...p.path.slice(1).map(x => x.name)].join(' \u203a ') : '';
+  const recBody = p
+    ? `<span class="qn">${esc(pretty(p.name))}</span>${where ? `<span class="n">${esc(where)}</span>` : ''}<span class="go">Start quiz \u2192</span>`
+    : '<span class="n">Quizzes you add will be recommended here</span>';
+  const recHead = head('\u2b50', p ? D.tag : 'Coming soon') + '<span class="l">Recommended quiz</span>';
+  const rec = p ? `<button class="tile recTile" data-g="4" data-qid="${esc(p.id)}" style="--c:#c026d3">${ART.star}${recHead}<span class="zone">${recBody}</span></button>`
+                : `<div class="tile recTile" data-g="4" style="--c:#c026d3">${ART.star}${recHead}<span class="zone">${recBody}</span></div>`;
+
+  const rows = D.top.length ? D.top.map((x, i) => {
+    const f = D.byName.get(x.name.toLowerCase()), inner = `<i class="rkb">${i + 1}</i><b>${esc(x.name)}</b><em>${x.n} plays</em>`;
+    return f ? `<button class="rw" data-qid="${esc(f.id)}">${inner}</button>` : `<span class="rw">${inner}</span>`;
+  }).join('') : '<span class="n">Scores will show here once quizzes are played</span>';
+  const topT = `<div class="tile topTile" data-g="2" style="--c:#f43f5e">${ART.bars}${head('\ud83d\udd25', 'Most attempted')}<span class="l">Top quizzes</span><span class="zone">${rows}</span></div>`;
+  return board + rec + topT;
+}
+function homeHtml() {
+  if (!loaded && !nav.length) return skeletons();
+  return folderTiles(currentFolderId()) + (nav.length ? '' : homeTiles(computeHome()));
+}
+function renderHot() {   // scores arrived or changed: refresh the home tiles in place
+  updateRecLine();
+  if (!showBoard && !nav.length && loaded) $('tiles').innerHTML = homeHtml();
 }
 $('recClear').onclick = async () => {
   const c = files.find(isFeatured); if (!c) return;
   try { await g(`${API}/files/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{featured:null}})}); toast('Recommendation cleared'); await load(); }
   catch (e) { toast(errMsg(e)); }
 };
-$('hot').addEventListener('click', e => {
-  const b = e.target.closest('[data-id]'); if (!b) return;
-  const f = files.find(x => x.id === b.dataset.id); if (!f) return;
-  Promise.resolve(openAny(f)).catch(err => toast(errMsg(err)));
-});
 async function loadTicker() {
   const box = $('ticker'); if (!box) return;
   let remote = [];
@@ -1245,34 +1314,4 @@ async function putHtml(name, text, folderId, isQuiz) {
 }
 async function putFile(file, folderId, isQuiz) {
   const mime = mimeFor(file.name);
-  const meta = {name:file.name, parents:[folderId], mimeType:mime};
-  if (isQuiz && mime === 'text/html') meta.properties = {type:'quiz'};
-  const created = await (await g(`${API}/files`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(meta)})).json();
-  await g(`${UP}/files/${created.id}?uploadType=media`, {method:'PATCH', headers:{'Content-Type':mime}, body:file});
-}
-async function uploadMany(fl) {
-  if (showBoard) return toast('Go to a folder first.');
-  const ok = [...fl].filter(f => /\.(html?|pdf|png|jpe?g|gif|webp)$/i.test(f.name));
-  if (!ok.length) return toast('Only .html, .pdf, and image files can be uploaded.');
-  const folderId = currentFolderId(), isQuiz = $('isquiz').checked;
-  try { let n = 0; for (const f of ok) { toast(`Uploading ${++n} of ${ok.length}\u2026`); await putFile(f, folderId, isQuiz); } toast(`Saved ${ok.length} file${ok.length>1?'s':''} to ${nav.length ? nav.map(n=>n.name).join(' > ') : 'Home'}`); await load(); }
-  catch (e) { toast(errMsg(e)); }
-}
-$('pick').onclick = () => $('file').click();
-$('file').onchange = e => { uploadMany(e.target.files); e.target.value = ''; };
-addEventListener('dragover', e => { if (token && !showBoard) e.preventDefault(); });
-addEventListener('drop', e => { if (token && !showBoard) { e.preventDefault(); uploadMany(e.dataTransfer.files); } });
-
-(function () {
-  const bar = $('sp'), up = $('up'), de = document.documentElement; let tick = false;
-  const upd = () => { tick = false; const m = de.scrollHeight - de.clientHeight, y = window.scrollY || de.scrollTop; bar.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, y / m) : 0) + ')'; up.classList.toggle('show', y > 500); };
-  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, {passive: true});
-  addEventListener('resize', upd);
-  up.onclick = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-  upd();
-})();
-start();
-loadTicker(); setInterval(loadTicker, 120000);
-</script>
-</body>
-</html>
+  const meta = {name
