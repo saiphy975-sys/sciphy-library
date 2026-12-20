@@ -467,6 +467,13 @@ button.rw:active{transform:scale(.98)}
   .tile.fTile .l{font-size:1.8rem}
   .tile.fTile .wm{font-size:9rem}
 }
+
+/* ===== share card ===== */
+.sbcard .sbacts{flex-wrap:wrap}.sbcard .sbacts .pri{flex-basis:100%}
+.shcard{text-align:center}.shcard h3{margin:.1rem 0 .7rem;font-size:1.2rem}
+#shareimg{width:min(58vw,250px);max-height:52vh;object-fit:contain;border-radius:16px;box-shadow:0 10px 28px rgba(15,27,61,.3)}
+.shnote{font-size:.85rem;color:var(--mu);margin:.7rem 0 0}
+.shareBtn{margin-left:auto;font-weight:700;min-height:40px}
 </style>
 </head>
 <body>
@@ -527,7 +534,8 @@ button.rw:active{transform:scale(.98)}
     <iframe id="pdfframe" sandbox="allow-scripts allow-same-origin allow-popups" title="PDF" style="display:none"></iframe>
   </div>
 </div>
-<div class="sbov" id="sb" hidden><div class="sbcard"><div id="sbbody"></div><div class="sbacts"><button id="sbboard">Full leaderboard</button><button id="sbclose">Close</button></div></div></div>
+<div class="sbov" id="sb" hidden><div class="sbcard"><div id="sbbody"></div><div class="sbacts"><button class="pri" id="sbshare">📤 Share my score</button><button id="sbboard">Full leaderboard</button><button id="sbclose">Close</button></div></div></div>
+<div class="sbov" id="shareov" hidden><div class="sbcard shcard"><h3>Share your score</h3><img id="shareimg" alt="Your score card"><p class="shnote">Only your nickname is shown. Tap Share, then choose Instagram Stories.</p><div class="sbacts"><button class="pri" id="shareGo">📤 Share</button><button id="shareSave">⬇️ Save image</button><button id="shareX">Close</button></div></div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -995,8 +1003,10 @@ async function renderBoard() {
       .sort((a, b) => b.perfect - a.perfect || b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 100);
   } else shown = pool.sort((a, b) => b.pct - a.pct || b.score - a.score || new Date(b.t) - new Date(a.t)).slice(0, 100);
   const me = localStorage.getItem('sciphy_nick'), medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
+  const mine = byStudent ? shown.find(r => r.name === me) : null;
+  streakInfo = mine && mine.perfect ? {nick: me, perfects: mine.perfect, rank: shown.indexOf(mine) + 1, cls: mine.cls} : null;
   $('list').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '')
-    + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2></div>`
+    + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2>${mine && mine.perfect ? `<button class="pri shareBtn" data-share="1">\ud83d\udce4 Share my \ud83d\udcaf \u00d7${mine.perfect}</button>` : ''}</div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
     + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
     + perfectHtml(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)), me)
@@ -1020,11 +1030,106 @@ async function showScoreboard(qn, nick, delay) {
   else note = 'Showing scores from this device only.';
   body.innerHTML = SB.html(SB.merge(remote, localScores()), qn, nick, note);
 }
+/* ===== Share card: score / 100% streak as a 9:16 picture for Instagram Stories etc. ===== */
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+let lastResult = null, streakInfo = null, shareBlob = null, shareUrl = '', shareText = '';
+function myPerfectCount(nick) {
+  const set = new Set();
+  localScores().forEach(x => { if (x.name === nick && x.total > 0 && x.score >= x.total) set.add(x.quiz); });
+  try { analyze(hotRows).perfect.forEach(r => { if (r.name === nick) set.add(r.quiz); }); } catch (e) {}
+  return set.size;
+}
+async function drawShareCard(d) {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), F = '"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif', cx = W / 2;
+  const isStreak = d.kind === 'streak', perfect = !isStreak && d.pct >= 100;
+  x.fillStyle = '#0b1233'; x.fillRect(0, 0, W, H);
+  let g = x.createRadialGradient(W * .9, 0, 0, W * .9, 0, 1000); g.addColorStop(0, 'rgba(91,108,255,.8)'); g.addColorStop(1, 'rgba(91,108,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  g = x.createRadialGradient(0, H, 0, 0, H, 1100); g.addColorStop(0, 'rgba(24,197,181,.6)'); g.addColorStop(1, 'rgba(24,197,181,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 3; [400, 580, 760].forEach(r => { x.beginPath(); x.arc(cx, 840, r, 0, 7); x.stroke(); });
+  // logo
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.font = '400 84px ' + F; const w1 = x.measureText('Sci').width; x.font = '800 84px ' + F; const w2 = x.measureText('Phy').width;
+  const lx = cx - (w1 + w2 + 110) / 2;
+  x.font = '70px ' + F; x.fillStyle = '#fff'; x.fillText('\u269b\ufe0f', lx, 235);
+  x.font = '400 84px ' + F; x.fillText('Sci', lx + 110, 235); x.font = '800 84px ' + F; x.fillText('Phy', lx + 110 + w1, 235);
+  x.textAlign = 'center';
+  // headline
+  x.fillStyle = (perfect || isStreak) ? '#ffd166' : '#8fe9df'; x.font = '800 78px ' + F;
+  x.fillText(isStreak ? 'ON A ROLL! \ud83d\udd25' : perfect ? 'PERFECT SCORE! \ud83c\udf89' : d.pct >= 80 ? 'GREAT SCORE! \ud83c\udf1f' : 'QUIZ COMPLETE! \u2705', cx, 440);
+  // ring
+  const cy = 840, R = 300; x.lineCap = 'round';
+  x.lineWidth = 50; x.strokeStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+  g = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  if (perfect || isStreak) { g.addColorStop(0, '#ffd166'); g.addColorStop(1, '#ff9f1c'); } else { g.addColorStop(0, '#6ff0dc'); g.addColorStop(1, '#9aa5ff'); }
+  x.strokeStyle = g; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, isStreak ? 1 : d.pct / 100)); x.stroke();
+  x.fillStyle = '#fff';
+  if (isStreak) {
+    x.font = '800 200px ' + F; x.fillText('\ud83d\udcaf \u00d7' + d.perfects, cx, cy + 40);
+    x.font = '600 54px ' + F; x.fillStyle = '#c5cdee'; x.fillText(d.perfects === 1 ? 'perfect score' : 'perfect scores', cx, cy + 130);
+  } else {
+    x.font = '800 210px ' + F; x.fillText(d.pct + '%', cx, cy + 50);
+    x.font = '600 56px ' + F; x.fillStyle = '#c5cdee'; x.fillText(d.score + ' / ' + d.total + ' correct', cx, cy + 140);
+  }
+  // quiz name / rank
+  x.fillStyle = '#fff'; x.font = '800 68px ' + F;
+  const lines = []; let y = 1290;
+  if (isStreak) lines.push(d.rank ? 'Rank #' + d.rank + ' on the leaderboard' : 'Climbing the leaderboard');
+  else { let cur = ''; String(d.quiz).split(' ').forEach(w => { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > 900 && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/.{0,2}$/, '\u2026'); } }
+  lines.forEach(l => { x.fillText(l, cx, y); y += 84; });
+  // name pill
+  const py = 1500, ph = 150, pw = 800, px = cx - pw / 2;
+  x.fillStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.roundRect(px, py, pw, ph, 75); x.fill();
+  x.fillStyle = 'hsl(' + avHue(d.nick) + ' 62% 50%)'; x.beginPath(); x.arc(px + 75, py + 75, 55, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '800 60px ' + F; x.fillText([...d.nick][0].toUpperCase(), px + 75, py + 96);
+  x.textAlign = 'left'; x.font = '800 54px ' + F; x.fillText(d.nick.length > 20 ? d.nick.slice(0, 19) + '\u2026' : d.nick, px + 155, py + (d.cls ? 70 : 92));
+  if (d.cls) { x.font = '600 40px ' + F; x.fillStyle = '#8fe9df'; x.fillText(d.cls, px + 155, py + 120); }
+  x.textAlign = 'center';
+  if (!isStreak && d.perfects >= 2) { x.fillStyle = '#ffd166'; x.font = '700 50px ' + F; x.fillText('\ud83d\udcaf \u00d7' + d.perfects + ' perfect scores so far', cx, 1730); }
+  // footer
+  x.fillStyle = '#fff'; x.font = '800 56px ' + F; x.fillText('Can you beat me? \ud83d\ude80', cx, 1820);
+  x.fillStyle = '#9aa5ff'; x.font = '500 40px ' + F; x.fillText(location.protocol.startsWith('http') ? location.host : 'SciPhy', cx, 1880);
+  return c;
+}
+async function openShare(d) {
+  if (!d) return toast('Finish a quiz first.');
+  try {
+    const c = await drawShareCard(d);
+    shareBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!shareBlob) throw new Error('blob');
+    if (shareUrl) URL.revokeObjectURL(shareUrl);
+    shareUrl = URL.createObjectURL(shareBlob);
+    const site = location.protocol.startsWith('http') ? ' ' + location.origin + location.pathname : '';
+    shareText = d.kind === 'streak' ? `\ud83d\udcaf I have ${d.perfects} perfect score${d.perfects === 1 ? '' : 's'} on SciPhy! Can you beat me?${site}`
+      : `I scored ${d.score}/${d.total} (${d.pct}%) in ${d.quiz} on SciPhy! Can you beat me?${site}`;
+    $('shareimg').src = shareUrl; $('shareov').hidden = false;
+  } catch (e) { toast('Could not make the picture on this device.'); }
+}
+function saveShare(hint) {
+  if (!shareUrl) return;
+  const a = document.createElement('a'); a.href = shareUrl; a.download = 'sciphy-score.png'; document.body.appendChild(a); a.click(); a.remove();
+  if (hint) toast('Image saved. Open Instagram, add a Story and pick it from your gallery.');
+}
+$('shareGo').onclick = async () => {
+  if (!shareBlob) return;
+  const file = new File([shareBlob], 'sciphy-score.png', {type: 'image/png'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], text: shareText, title: 'SciPhy'});
+    else saveShare(true);
+  } catch (e) { if (e.name !== 'AbortError') saveShare(true); }
+};
+$('shareSave').onclick = () => saveShare(true);
+$('shareX').onclick = () => { $('shareov').hidden = true; };
+$('shareov').addEventListener('click', e => { if (e.target.id === 'shareov') $('shareov').hidden = true; });
+$('sbshare').onclick = () => openShare(lastResult && {...lastResult, kind: 'score', perfects: myPerfectCount(lastResult.nick)});
+$('list').addEventListener('click', e => { if (e.target.closest('[data-share]')) openShare(streakInfo && {...streakInfo, kind: 'streak'}); });
 async function submitScore(f, score, total, level) {
   const qn = pretty(f.name) + (level ? ' \u00b7 Level ' + level : ''), pct = Math.round(score / (total || 1) * 100);
   const full = (f.id && files.find(x => x.id === f.id)) || f;
   const nick = nickname(), path = full.path ? full.path.map(p => p.name) : [];
   try { const l = localScores(); l.push({t: new Date().toISOString(), name: nick, quiz: qn, score, total, path}); localStorage.setItem(LK, JSON.stringify(l.slice(-200))); } catch (e) {}
+  lastResult = {nick, quiz: qn, score, total, pct, cls: normClass(path[0]) || ''};
   let sent = false;
   if (CFG.FORM_ACTION && CFG.FORM_FIELDS.nickname) {
     const body = new URLSearchParams();
