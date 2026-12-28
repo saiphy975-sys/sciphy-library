@@ -241,7 +241,6 @@ div.hot{min-height:64px}
   #mg{grid-column:2;grid-row:1;padding:.4rem .8rem;font-size:.9rem;min-height:40px}
   #who{grid-column:1/-1;grid-row:2;justify-content:flex-start;padding:.15rem .3rem .15rem .8rem}
   #who b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #qn{grid-column:1/-1;grid-row:3;width:100%;min-height:44px}
   .eyebrow{margin-top:1rem}
   .lead{max-width:none;font-size:1rem}
   main{margin-top:-2.2rem}
@@ -490,7 +489,6 @@ button.rw:active{transform:scale(.98)}
     <nav>
       <span class="logo"><i>⚛️</i><span>Sci<b>Phy</b></span></span>
       <span id="who"><span>Playing as</span><b id="whoName"></b><button id="rename" title="Change my name" aria-label="Change my name">✏️</button><button id="reroll" title="Get a random name" aria-label="Get a random name">🎲</button></span>
-      <select id="qn" aria-label="Questions per quiz" title="Questions per quiz"><option value="10">10 questions</option><option value="20">20 questions</option><option value="all">All questions</option></select>
       <button id="mg">Owner sign in</button>
     </nav>
     <div id="cidbox" hidden><input id="cid" placeholder="Paste your Google Client ID" aria-label="Google OAuth Client ID" autocomplete="off"><button class="pri" id="cgo">Continue</button></div>
@@ -505,11 +503,6 @@ button.rw:active{transform:scale(.98)}
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
     <div class="where">⭐ Recommended on home: <b id="recName">latest quiz (automatic)</b> <button id="recClear" hidden style="min-height:34px;padding:.2rem .7rem;margin-left:.4rem">Clear</button></div>
-    <div class="where">🎬 <label for="vurl">Video at the bottom of the page</label></div>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem">
-      <input id="vurl" type="url" placeholder="Paste a YouTube link" autocomplete="off" style="flex:1 1 220px;min-width:0">
-      <button class="pri" id="vsave">Change video</button>
-    </div>
     <div id="createTools" class="tools">
       <button class="pri" id="pick">⬆️ Upload files</button>
       <button id="newfolder">📁 New folder</button>
@@ -526,19 +519,18 @@ button.rw:active{transform:scale(.98)}
     <style>
       .follow{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:center;margin-top:2rem;padding:1.2rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
       .follow iframe{width:min(100%,260px);aspect-ratio:9/16;border:0;border-radius:16px;margin:auto}
-      .follow iframe.wide{width:min(100%,480px);aspect-ratio:16/9}
       .follow div{flex:1 1 220px}.follow h2{margin:0 0 .4rem}
       .follow a{display:inline-block;margin:.3rem .4rem 0 0;padding:.6rem 1rem;border-radius:12px;background:var(--ink);color:#fff;text-decoration:none}
     </style>
-    <iframe id="vid" src="https://www.youtube.com/embed/knWZ_XO3jQU" title="SciPhy video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <iframe src="https://www.youtube.com/embed/knWZ_XO3jQU" title="SciPhy Short" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
     <div>
       <h2>Watch, then take the quiz</h2>
-      <p>See our latest video and follow @sciphy975 for more science.</p>
+      <p>See our latest Short and follow @sciphy975 for more science.</p>
       <a href="https://www.instagram.com/sciphy975/" target="_blank" rel="noopener">📸 Follow on Instagram</a>
-      <a id="ytlink" href="https://youtube.com/shorts/knWZ_XO3jQU" target="_blank" rel="noopener">▶️ Open on YouTube</a>
+      <a href="https://youtube.com/shorts/knWZ_XO3jQU" target="_blank" rel="noopener">▶️ Open on YouTube</a>
     </div>
   </section>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v14</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v13</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -595,8 +587,7 @@ function nickname(reroll) {
   if (!n || reroll) { n = `${pick(ADJ)} ${pick(NOUN)} ${1+Math.floor(Math.random()*99)}`; localStorage.setItem('sciphy_nick', n); }
   $('whoName').textContent = n; return n;
 }
-(function () { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} $('qn').value = v; })();
-$('qn').onchange = () => { try { localStorage.setItem('sciphy_n', $('qn').value); } catch (e) {} toast($('qn').value === 'all' ? 'Quizzes will use all questions.' : 'Quizzes will use ' + $('qn').value + ' random questions.'); };
+try { localStorage.removeItem('sciphy_n'); } catch (e) {}   // forget the old question-count choice
 $('reroll').onclick = () => { nickname(true); render(); };
 $('rename').onclick = () => {
   const old = nickname();
@@ -645,7 +636,6 @@ async function load() {
   }
   if (!loaded) render();
   rootId = CFG.ROOT_FOLDER_ID || await fc(ROOT, 'root');
-  loadVideo();
   allFolders = []; files = [];
   await crawl(rootId, [], 0);
   files.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
@@ -888,17 +878,10 @@ function uniqPerfect(list) {   // newest first in, one entry per student out, wi
   list.forEach(r => { const x = m.get(r.name); if (x) x.more++; else m.set(r.name, {...r, more: 0}); });
   return [...m.values()];
 }
-const pctText = r => (r.total > 0 && r.score >= r.total ? 100 : Math.min(99, Math.round(r.pct * 100))) + '%';
-function bestPer(list) {   // each student's highest score, best first (newer wins a tie)
-  const m = new Map();
-  list.forEach(r => { const b = m.get(r.name); if (r.name && (!b || r.pct > b.pct || (r.pct === b.pct && r.i > b.i))) m.set(r.name, r); });
-  return [...m.values()].sort((a, b) => b.pct - a.pct || b.i - a.i);
-}
 function perfectHtml(list, me) {
   if (!list.length) return '';
-  const full = list[0].score >= list[0].total;
-  return `<div class="pfwrap"><div class="pfhead">${full ? '🎉 100% this week' : '🌟 Top scores this week'} <small>All classes · last 7 days</small></div><div class="pfgrid">`
-    + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">${full ? '💯' : '🌟'}</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}${r.more ? ' +' + r.more + ' more' : ''}</small></span><span class="pft">${full ? r.score + '/' + r.total : pctText(r)}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
+  return `<div class="pfwrap"><div class="pfhead">🎉 100% this week <small>All classes · last 7 days</small></div><div class="pfgrid">`
+    + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">💯</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}${r.more ? ' +' + r.more + ' more' : ''}</small></span><span class="pft">${r.score}/${r.total}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
     + `</div></div>`;
 }
 let hotRows = [];
@@ -941,15 +924,14 @@ function computeHome() {
   const allPerfect = analyze(hotRows).perfect, cnt100 = new Map();
   allPerfect.forEach(r => cnt100.set(r.name, (cnt100.get(r.name) || 0) + 1));
   allPerfect.forEach(r => { if (perfect.length < 3 && r.name && !seenP.has(r.name)) { seenP.add(r.name); perfect.push({...r, c100: cnt100.get(r.name)}); } });
-  bestPer(hotRows).forEach(r => { if (perfect.length < 3 && !seenP.has(r.name)) { seenP.add(r.name); perfect.push({...r, c100: 0}); } });
   return {chosen, pick, tag, top, users, perfect, byName};
 }
 function homeTiles(D) {
   const medals = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
   const people = D.perfect.length
-    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>${r.c100 ? '\ud83d\udcaf ' + (r.c100 > 1 ? '\u00d7' + r.c100 : (esc(ago(r.ts)) || '100%')) : pctText(r)}</em></span>`).join('')
-    : '<span class="n">Finish a quiz to appear here</span>';
-  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', D.perfect.some(r => r.c100) ? 'Recent 100%' : 'Top scores')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
+    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>\ud83d\udcaf ${r.c100 > 1 ? '\u00d7' + r.c100 : (esc(ago(r.ts)) || '100%')}</em></span>`).join('')
+    : '<span class="n">Score 100% in a quiz to appear here</span>';
+  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Recent 100%')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
 
   const p = D.pick;
   const where = p && p.path && p.path.length ? [normClass(p.path[0].name), ...p.path.slice(1).map(x => x.name)].join(' \u203a ') : '';
@@ -991,11 +973,8 @@ async function loadTicker() {
   /* the bar shows the most recent 100% scores from every class, newest first */
   const seen = new Set(), recent = [];
   A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5).sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).forEach(r => { if (recent.length < 15 && !seen.has(r.name)) { seen.add(r.name); recent.push(r); } });
-  const full = recent.length > 0;
-  if (!full) recent.push(...bestPer(rows.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)).slice(0, 10));
-  box.querySelector('.tkl').innerHTML = '<i></i>' + (full ? '\ud83c\udfc6 100% club' : '\ud83c\udf1f Top scores');
   const HUES = [255, 292, 330, 200, 168, 28, 48, 350], hue = n => HUES[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
-  const items = recent.map(r => `<span class="ti"><span class="cg">\ud83c\udf89 Congratulations</span><b class="nm" style="--h:${hue(r.name)}"><i class="av">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</b>${full ? '' : '<span>' + pctText(r) + '</span>'}</span>`);
+  const items = recent.map(r => `<span class="ti"><span class="cg">\ud83c\udf89 Congratulations</span><b class="nm" style="--h:${hue(r.name)}"><i class="av">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</b></span>`);
   if (!items.length) { box.hidden = true; return; }
   const tr = $('track'), unit = items.join('');
   const sig = unit + '|' + (tr.parentElement.clientWidth || 0);
@@ -1031,9 +1010,9 @@ async function renderBoard() {
   let shown, byStudent = !boardQuiz;
   if (byStudent) {   // one row per student: most 100% scores first, then best average, then most quizzes
     const st = new Map();
-    pool.forEach(r => { const x = st.get(r.name) || {name: r.name, perfect: 0, n: 0, sum: 0, top: r, last: r}; x.n++; if (r.pct > x.top.pct) x.top = r; x.sum += r.pct; if (isPerfect(r)) x.perfect++; if (r.i > x.last.i) x.last = r; st.set(r.name, x); });
-    shown = [...st.values()].map(x => ({name: x.name, perfect: x.perfect, n: x.n, avg: x.sum / x.n, pct: x.top.pct, score: x.top.score, total: x.top.total, cls: x.last.cls, quiz: x.last.quiz}))
-      .sort((a, b) => b.perfect - a.perfect || b.pct - a.pct || b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 100);
+    pool.forEach(r => { const x = st.get(r.name) || {name: r.name, perfect: 0, n: 0, sum: 0, last: r}; x.n++; x.sum += r.pct; if (isPerfect(r)) x.perfect++; if (r.i > x.last.i) x.last = r; st.set(r.name, x); });
+    shown = [...st.values()].map(x => ({name: x.name, perfect: x.perfect, n: x.n, avg: x.sum / x.n, cls: x.last.cls, quiz: x.last.quiz}))
+      .sort((a, b) => b.perfect - a.perfect || b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 100);
   } else shown = pool.sort((a, b) => b.pct - a.pct || b.score - a.score || new Date(b.t) - new Date(a.t)).slice(0, 100);
   const me = localStorage.getItem('sciphy_nick'), medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
   const mine = byStudent ? shown.find(r => r.name === me) : null;
@@ -1042,11 +1021,11 @@ async function renderBoard() {
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2>${mine && mine.perfect ? `<button class="pri shareBtn" data-share="1">\ud83d\udce4 Share my \ud83d\udcaf \u00d7${mine.perfect}</button>` : ''}</div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
     + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
-    + perfectHtml((w => w.length ? w : bestPer(rows.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)))(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5))), me)
+    + perfectHtml(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)), me)
     + (shown.length ? shown.map((r, i) => byStudent
       ? `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${r.n} quiz${r.n === 1 ? '' : 'zes'} played \u00b7 avg ${Math.round(r.avg * 100)}%</small></span>
-      <span class="sc">${r.perfect ? '\ud83d\udcaf \u00d7' + r.perfect : pctText(r)}<small>${r.perfect === 1 ? 'perfect score' : r.perfect ? 'perfect scores' : 'best score'}</small></span></div>`
+      <span class="sc">${r.perfect ? '\ud83d\udcaf \u00d7' + r.perfect : '\u2013'}<small>${r.perfect === 1 ? 'perfect score' : r.perfect ? 'perfect scores' : 'keep going!'}</small></span></div>`
       : `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
       <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
@@ -1182,36 +1161,6 @@ window.addEventListener('message', e => {
   submitScore(f, e.data.score, e.data.total, e.data.level);
 });
 
-/* ---- home video: saved on the library folder in Drive, so every visitor sees it ---- */
-function parseVideo(url) {
-  const m = String(url).trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:(shorts)\/|embed\/|live\/|watch\?(?:[^#\s]*&)?v=))([\w-]{11})(?![\w-])/i);
-  return m ? {id: m[2], wide: !m[1]} : null;
-}
-function showVideo(v) {
-  if (!v || !/^[\w-]{11}$/.test(v.id)) return;
-  const fr = $('vid'), src = 'https://www.youtube.com/embed/' + v.id;
-  fr.classList.toggle('wide', !!v.wide);
-  if (fr.getAttribute('src') !== src) fr.src = src;
-  $('ytlink').href = (v.wide ? 'https://youtu.be/' : 'https://youtube.com/shorts/') + v.id;
-}
-const rememberVideo = v => { try { localStorage.setItem('sciphy_video', JSON.stringify(v)); } catch (e) {} };
-try { showVideo(JSON.parse(localStorage.getItem('sciphy_video'))); } catch (e) {}
-async function loadVideo() {
-  try {
-    const p = (await (await g(`${API}/files/${rootId}?fields=properties`)).json()).properties || {};
-    if (p.video) { const v = {id: p.video, wide: p.videoWide === '1'}; showVideo(v); rememberVideo(v); }
-  } catch (e) { /* keep the video already showing */ }
-}
-$('vsave').onclick = async () => {
-  const v = parseVideo($('vurl').value);
-  if (!v) return toast('Paste a YouTube video or Shorts link.');
-  if (!rootId) return toast('The library is still loading. Try again in a moment.');
-  try {
-    await g(`${API}/files/${rootId}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:{video: v.id, videoWide: v.wide ? '1' : '0'}})});
-    showVideo(v); rememberVideo(v); $('vurl').value = ''; toast('Video changed');
-  } catch (e) { toast(errMsg(e)); }
-};
-
 /* ---- owner sign in ---- */
 function signIn(id) {
   if (!window.google) return toast('Google sign-in is still loading. Try again in a moment.');
@@ -1260,14 +1209,13 @@ $('chk').onclick = async () => {
   const hs = files.filter(f => /html/.test(f.mimeType));
   if (!hs.length) return toast('No HTML files found.');
   toast(`Checking ${hs.length} file${hs.length > 1 ? 's' : ''}\u2026`);
-  const out = {none: [], unmarked: [], auto: [], own: [], norand: [], guess: []};
+  const out = {none: [], unmarked: [], auto: [], own: []};
   try {
     for (let i = 0; i < hs.length; i += 5) {
       await Promise.all(hs.slice(i, i + 5).map(async f => {
         const txt = await (await g(`${API}/files/${f.id}?alt=media`)).text();
         const st = quizStatus(f, txt);
         if (out[st]) out[st].push(f);
-        if (isQuiz(f)) { const how = applyRandom(txt, 20).how; if (how === '') out.norand.push(f); else if (how === 'fallback') out.guess.push(f); }
       }));
     }
   } catch (e) { return toast(errMsg(e)); }
@@ -1280,9 +1228,7 @@ $('chk').onclick = async () => {
     + block('\u274c Cannot report scores', 'Marked as quiz, but no score call and no recognisable result screen.', out.none)
     + block('\u26a0\ufe0f Looks like a quiz but is not marked', 'Tap Make quiz on these, or scores are never collected.', out.unmarked)
     + block('\u2705 Probably works (auto-detect)', 'Relies on reading the result screen text.', out.auto)
-    + block('\u2705 Reports itself', 'Calls quizResult or has its own form.', out.own)
-    + block('\ud83c\udfb2 No random picker', 'Always shows every question. The layout is not recognised, so tell me and I will add support.', out.norand)
-    + block('\ud83c\udfb2 Random picker by best guess', 'Added automatically. Take each once to make sure it still works.', out.guess);
+    + block('\u2705 Reports itself', 'Calls quizResult or has its own form.', out.own);
   window.scrollTo(0, 0);
 };
 $('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(errMsg(e)));
@@ -1393,35 +1339,9 @@ function autoScore() {
   new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(check, 500); })
     .observe(document.documentElement, {subtree: true, childList: true, characterData: true, attributes: true});
 }
-/* Picks N random questions as a quiz opens (N = 10, 20 or all, chosen at the top of the page); the Drive file itself is not changed */
-const qLimit = () => { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} return v === 'all' ? 0 : (+v || 20); };
-const shufTrim = (v, n) => v + '.splice(0,' + v + '.length,...' + v + '.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]));';
-const RAND_NAMES = ['QUESTIONS', 'questions', 'QUIZ', 'quizData', 'questionBank', 'bank', 'qs', 'Q'];
-/* returns {html, how}: how = 'all' | 'patched' | 'level' | 'fallback' | '' (no random picker could be added) */
-function applyRandom(html, n) {
-  if (!n) return {html, how: 'all'};
-  let how = '';
-  const rp = (re, fn) => { if (re.test(html)) { html = html.replace(re, fn); how = how || 'patched'; } };
-  rp(/const total = QUESTIONS\.length;/, m => shufTrim('QUESTIONS', n) + m);
-  rp(/let idx = 0, score = 0,/, m => shufTrim('QUESTIONS', n) + m);
-  rp(/let current = 0;(?=\s*let selected = new Array\(Q\.length\))/, m => shufTrim('Q', n) + m);
-  rp(/function start\(s\)\{L=\[\.\.\.s\];/, () => 'function start(s){L=[...s].map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]);');
-  if (/sh\(ALL\)\.slice\(0,\s*\d+\)/.test(html)) {   // quizzes with their own "Level 1 = random subset"
-    html = html.replace(/sh\(ALL\)\.slice\(0,\s*\d+\)/, 'sh(ALL).slice(0,' + n + ')').replace(/\b\d+( random questions)/, n + '$1');
-    how = how || 'level';
-  }
-  if (!how) {   // unknown layout: trim the question list after the quiz script has defined it, unless the quiz cached its length
-    for (const nm of RAND_NAMES) {
-      const decl = new RegExp('(?:const|let|var)\\s+' + nm + '\\s*=\\s*\\['), cached = new RegExp('(?:const|let|var)\\s+\\w+\\s*=\\s*' + nm + '\\.length\\s*[;,]');
-      if (decl.test(html) && !cached.test(html)) { html += '<script>try{' + shufTrim(nm, n) + '}catch(e){}<\/script>'; how = 'fallback'; break; }
-    }
-  }
-  return {html, how};
-}
 const withAuto = (f, html) => {
   if (!isQuiz(f)) return html;
-  const out = applyRandom(html, qLimit()).html;
-  return reportsItself(html) ? out : out + '<script>(' + autoScore.toString() + ')();<\/script>';
+  return reportsItself(html) ? html : html + '<script>(' + autoScore.toString() + ')();<\/script>';
 };
 const quizShim = f => '<script>var sbLib=' + sbLib.toString() + ';(' + shimMain.toString() + ')(' + JSON.stringify({name: pretty(f.name), path: f.path.map(p => p.name), action: CFG.FORM_ACTION, fields: CFG.FORM_FIELDS, csv: CFG.SHEET_CSV_URL}).replace(/</g, '\\u003c') + ');<\/script>';
 const openAny = f => matchMedia('(max-width:720px)').matches ? openItem(f) : openTab(f);
