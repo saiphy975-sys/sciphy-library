@@ -503,6 +503,8 @@ button.rw:active{transform:scale(.98)}
     <div class="ohead"><span class="badge">👑 Owner mode</span><button id="out">Sign out</button></div>
     <div class="where">Adding to: <b id="herePath">Home</b></div>
     <div class="where">⭐ Recommended on home: <b id="recName">latest quiz (automatic)</b> <button id="recClear" hidden style="min-height:34px;padding:.2rem .7rem;margin-left:.4rem">Clear</button></div>
+    <div class="where">YouTube Short link<br><input id="ytUrl" placeholder="Paste new link" style="width:100%"><button id="ytSave">Update video</button></div>
+    <div class="where">Message form (pre-filled link): <b id="mfState">not set up</b><br><input id="mfUrl" placeholder="Paste pre-filled Google Form link" style="width:100%"><button id="mfSave">Save message form</button></div>
     <div id="createTools" class="tools">
       <button class="pri" id="pick">⬆️ Upload files</button>
       <button id="newfolder">📁 New folder</button>
@@ -530,7 +532,14 @@ button.rw:active{transform:scale(.98)}
       <a href="https://youtube.com/shorts/knWZ_XO3jQU" target="_blank" rel="noopener">▶️ Open on YouTube</a>
     </div>
   </section>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v13</div>
+  <form class="owner" id="msgBox" hidden style="margin-top:1rem;display:grid;gap:.6rem">
+    <b>✉️ Write a message to the teacher</b>
+    <input id="msgName" maxlength="40" placeholder="Your name" aria-label="Your name" required>
+    <textarea id="msgText" maxlength="500" rows="4" placeholder="Your message" aria-label="Your message" required style="border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem"></textarea>
+    <button class="pri">Send message</button>
+  </form>
+  <style>#msgBox[hidden]{display:none!important}</style>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v14</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -920,18 +929,17 @@ function computeHome() {
     const used = new Set(top.map(x => x.name.toLowerCase())); tag = 'Recently updated';
     pick = files.filter(isQuiz).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime)).find(f => !used.has(key(f)));
   }
-  const seenP = new Set(), perfect = [];
-  const allPerfect = analyze(hotRows).perfect, cnt100 = new Map();
-  allPerfect.forEach(r => cnt100.set(r.name, (cnt100.get(r.name) || 0) + 1));
-  allPerfect.forEach(r => { if (perfect.length < 3 && r.name && !seenP.has(r.name)) { seenP.add(r.name); perfect.push({...r, c100: cnt100.get(r.name)}); } });
-  return {chosen, pick, tag, top, users, perfect, byName};
+  analyze(hotRows);
+  const seenP = new Set(), recent = [];
+  [...hotRows].sort((a, b) => ((b.ts || 0) - (a.ts || 0)) || b.i - a.i).forEach(r => { if (recent.length < 3 && !seenP.has(r.name)) { seenP.add(r.name); recent.push(r); } });
+  return {chosen, pick, tag, top, users, recent, byName};
 }
 function homeTiles(D) {
   const medals = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
-  const people = D.perfect.length
-    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>\ud83d\udcaf ${r.c100 > 1 ? '\u00d7' + r.c100 : (esc(ago(r.ts)) || '100%')}</em></span>`).join('')
-    : '<span class="n">Score 100% in a quiz to appear here</span>';
-  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Recent 100%')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
+  const people = D.recent.length
+    ? D.recent.map(r => `<span class="rw" title="${esc(r.quiz)}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>${r.pct >= 1 ? '\ud83d\udcaf ' : ''}${r.score}/${r.total}</em></span>`).join('')
+    : '<span class="n">Finish a quiz to appear here</span>';
+  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Recent scores')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
 
   const p = D.pick;
   const where = p && p.path && p.path.length ? [normClass(p.path[0].name), ...p.path.slice(1).map(x => x.name)].join(' \u203a ') : '';
@@ -1020,7 +1028,6 @@ async function renderBoard() {
   $('list').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '')
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2>${mine && mine.perfect ? `<button class="pri shareBtn" data-share="1">\ud83d\udce4 Share my \ud83d\udcaf \u00d7${mine.perfect}</button>` : ''}</div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
-    + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
     + perfectHtml(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)), me)
     + (shown.length ? shown.map((r, i) => byStudent
       ? `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
@@ -1033,7 +1040,6 @@ async function renderBoard() {
     + (status ? `<p class="sub" style="font-size:.8rem;color:var(--mu);text-align:center">${esc(status)}</p>` : '');
 }
 $('list').addEventListener('click', e => { const c = e.target.closest('[data-cls]'); if (c) { boardClass = c.dataset.cls; render(); } });
-$('list').addEventListener('change', e => { if (e.target.id === 'quizPick') { boardQuiz = e.target.value; render(); } });
 async function showScoreboard(qn, nick, delay) {
   const body = $('sbbody'); body.innerHTML = '<p style="text-align:center;color:#5d6785">Loading scoreboard\u2026</p>'; $('sb').hidden = false;
   if (delay) await new Promise(r => setTimeout(r, delay));
@@ -1160,6 +1166,47 @@ window.addEventListener('message', e => {
   const f = files.find(x => x.id === e.data.fid) || cur; if (!f) return;
   submitScore(f, e.data.score, e.data.total, e.data.level);
 });
+
+/* ---- owner settings (saved on the library folder) and student messages ---- */
+let site = {};
+function applySite() {
+  if (site.yt) {
+    document.querySelector('.follow iframe').src = 'https://www.youtube.com/embed/' + site.yt;
+    document.querySelector('.follow a[href*="youtube"]').href = 'https://youtube.com/shorts/' + site.yt;
+  }
+  const ready = !!(site.mf && site.mn && site.mm);
+  $('msgBox').hidden = !ready;
+  $('mfState').textContent = ready ? 'working' : 'not set up';
+  if (ready && !$('msgName').value) $('msgName').value = nickname();
+}
+async function loadSite() {
+  try { site = (await (await g(`${API}/files/${CFG.ROOT_FOLDER_ID}?fields=properties`)).json()).properties || {}; applySite(); } catch (e) {}
+}
+async function saveSite(p, done) {
+  try {
+    await g(`${API}/files/${CFG.ROOT_FOLDER_ID}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({properties:p})});
+    Object.assign(site, p); applySite(); toast(done);
+  } catch (e) { toast(errMsg(e)); }
+}
+$('ytSave').onclick = () => {
+  const m = $('ytUrl').value.match(/(?:shorts\/|[?&]v=|youtu\.be\/|embed\/)([\w-]{11})/);
+  if (!m) return toast('That does not look like a YouTube video link.');
+  saveSite({yt: m[1]}, 'Video updated');
+};
+$('mfSave').onclick = () => {
+  const u = $('mfUrl').value, f = u.match(/\/forms\/d\/e\/([\w-]+)\//);
+  const n = u.match(/(entry\.\d+)=NAME(?=&|$)/i), m = u.match(/(entry\.\d+)=MESSAGE(?=&|$)/i);
+  if (!f || !n || !m) return toast('Use the pre-filled link, with NAME and MESSAGE typed as the answers.');
+  saveSite({mf: f[1], mn: n[1], mm: m[1]}, 'Message box is now on');
+};
+$('msgBox').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('msgName').value.trim(), text = $('msgText').value.trim();
+  if (!name || !text) return toast('Write your name and message.');
+  const body = new URLSearchParams(); body.set(site.mn, name); body.set(site.mm, text);
+  try { await fetch(`https://docs.google.com/forms/d/e/${site.mf}/formResponse`, {method:'POST', mode:'no-cors', body}); $('msgText').value = ''; toast('Message sent'); }
+  catch (err) { toast('Could not send. Check your connection.'); }
+};
 
 /* ---- owner sign in ---- */
 function signIn(id) {
@@ -1468,6 +1515,7 @@ addEventListener('drop', e => { if (token && !showBoard) { e.preventDefault(); u
   upd();
 })();
 start();
+loadSite();
 loadTicker(); setInterval(loadTicker, 120000);
 </script>
 </body>
