@@ -888,10 +888,17 @@ function uniqPerfect(list) {   // newest first in, one entry per student out, wi
   list.forEach(r => { const x = m.get(r.name); if (x) x.more++; else m.set(r.name, {...r, more: 0}); });
   return [...m.values()];
 }
+const pctText = r => (r.total > 0 && r.score >= r.total ? 100 : Math.min(99, Math.round(r.pct * 100))) + '%';
+function bestPer(list) {   // each student's highest score, best first (newer wins a tie)
+  const m = new Map();
+  list.forEach(r => { const b = m.get(r.name); if (r.name && (!b || r.pct > b.pct || (r.pct === b.pct && r.i > b.i))) m.set(r.name, r); });
+  return [...m.values()].sort((a, b) => b.pct - a.pct || b.i - a.i);
+}
 function perfectHtml(list, me) {
   if (!list.length) return '';
-  return `<div class="pfwrap"><div class="pfhead">🎉 100% this week <small>All classes · last 7 days</small></div><div class="pfgrid">`
-    + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">💯</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}${r.more ? ' +' + r.more + ' more' : ''}</small></span><span class="pft">${r.score}/${r.total}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
+  const full = list[0].score >= list[0].total;
+  return `<div class="pfwrap"><div class="pfhead">${full ? '🎉 100% this week' : '🌟 Top scores this week'} <small>All classes · last 7 days</small></div><div class="pfgrid">`
+    + list.slice(0, 6).map(r => `<div class="pf${r.name === me ? ' me' : ''}"><span class="pfi">${full ? '💯' : '🌟'}</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.cls)} · ${esc(r.quiz)}${r.more ? ' +' + r.more + ' more' : ''}</small></span><span class="pft">${full ? r.score + '/' + r.total : pctText(r)}<small>${esc(ago(r.ts))}</small></span></div>`).join('')
     + `</div></div>`;
 }
 let hotRows = [];
@@ -934,14 +941,15 @@ function computeHome() {
   const allPerfect = analyze(hotRows).perfect, cnt100 = new Map();
   allPerfect.forEach(r => cnt100.set(r.name, (cnt100.get(r.name) || 0) + 1));
   allPerfect.forEach(r => { if (perfect.length < 3 && r.name && !seenP.has(r.name)) { seenP.add(r.name); perfect.push({...r, c100: cnt100.get(r.name)}); } });
+  bestPer(hotRows).forEach(r => { if (perfect.length < 3 && !seenP.has(r.name)) { seenP.add(r.name); perfect.push({...r, c100: 0}); } });
   return {chosen, pick, tag, top, users, perfect, byName};
 }
 function homeTiles(D) {
   const medals = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
   const people = D.perfect.length
-    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>\ud83d\udcaf ${r.c100 > 1 ? '\u00d7' + r.c100 : (esc(ago(r.ts)) || '100%')}</em></span>`).join('')
-    : '<span class="n">Score 100% in a quiz to appear here</span>';
-  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', 'Recent 100%')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
+    ? D.perfect.map(r => `<span class="rw" title="${esc(r.name)} \u00b7 ${esc(r.quiz)} \u00b7 ${r.score}/${r.total}"><i class="av" style="--h:${avHue(r.name)}">${esc([...r.name][0].toUpperCase())}</i><b>${esc(r.name)}</b><em>${r.c100 ? '\ud83d\udcaf ' + (r.c100 > 1 ? '\u00d7' + r.c100 : (esc(ago(r.ts)) || '100%')) : pctText(r)}</em></span>`).join('')
+    : '<span class="n">Finish a quiz to appear here</span>';
+  const board = `<button class="tile boardTile" data-g="gold" style="--c:#d97706">${ART.trophy}${head('\ud83c\udfc6', D.perfect.some(r => r.c100) ? 'Recent 100%' : 'Top scores')}<span class="l">Leaderboard <span class="ar">\u2192</span></span><span class="zone">${people}</span></button>`;
 
   const p = D.pick;
   const where = p && p.path && p.path.length ? [normClass(p.path[0].name), ...p.path.slice(1).map(x => x.name)].join(' \u203a ') : '';
@@ -983,8 +991,11 @@ async function loadTicker() {
   /* the bar shows the most recent 100% scores from every class, newest first */
   const seen = new Set(), recent = [];
   A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5).sort((a, b) => (isNaN(a.ts) || isNaN(b.ts)) ? b.i - a.i : b.ts - a.ts).forEach(r => { if (recent.length < 15 && !seen.has(r.name)) { seen.add(r.name); recent.push(r); } });
+  const full = recent.length > 0;
+  if (!full) recent.push(...bestPer(rows.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)).slice(0, 10));
+  box.querySelector('.tkl').innerHTML = '<i></i>' + (full ? '\ud83c\udfc6 100% club' : '\ud83c\udf1f Top scores');
   const HUES = [255, 292, 330, 200, 168, 28, 48, 350], hue = n => HUES[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
-  const items = recent.map(r => `<span class="ti"><span class="cg">\ud83c\udf89 Congratulations</span><b class="nm" style="--h:${hue(r.name)}"><i class="av">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</b></span>`);
+  const items = recent.map(r => `<span class="ti"><span class="cg">\ud83c\udf89 Congratulations</span><b class="nm" style="--h:${hue(r.name)}"><i class="av">${esc([...r.name][0].toUpperCase())}</i>${esc(r.name)}</b>${full ? '' : '<span>' + pctText(r) + '</span>'}</span>`);
   if (!items.length) { box.hidden = true; return; }
   const tr = $('track'), unit = items.join('');
   const sig = unit + '|' + (tr.parentElement.clientWidth || 0);
@@ -1020,9 +1031,9 @@ async function renderBoard() {
   let shown, byStudent = !boardQuiz;
   if (byStudent) {   // one row per student: most 100% scores first, then best average, then most quizzes
     const st = new Map();
-    pool.forEach(r => { const x = st.get(r.name) || {name: r.name, perfect: 0, n: 0, sum: 0, last: r}; x.n++; x.sum += r.pct; if (isPerfect(r)) x.perfect++; if (r.i > x.last.i) x.last = r; st.set(r.name, x); });
-    shown = [...st.values()].map(x => ({name: x.name, perfect: x.perfect, n: x.n, avg: x.sum / x.n, cls: x.last.cls, quiz: x.last.quiz}))
-      .sort((a, b) => b.perfect - a.perfect || b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 100);
+    pool.forEach(r => { const x = st.get(r.name) || {name: r.name, perfect: 0, n: 0, sum: 0, top: r, last: r}; x.n++; if (r.pct > x.top.pct) x.top = r; x.sum += r.pct; if (isPerfect(r)) x.perfect++; if (r.i > x.last.i) x.last = r; st.set(r.name, x); });
+    shown = [...st.values()].map(x => ({name: x.name, perfect: x.perfect, n: x.n, avg: x.sum / x.n, pct: x.top.pct, score: x.top.score, total: x.top.total, cls: x.last.cls, quiz: x.last.quiz}))
+      .sort((a, b) => b.perfect - a.perfect || b.pct - a.pct || b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 100);
   } else shown = pool.sort((a, b) => b.pct - a.pct || b.score - a.score || new Date(b.t) - new Date(a.t)).slice(0, 100);
   const me = localStorage.getItem('sciphy_nick'), medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
   const mine = byStudent ? shown.find(r => r.name === me) : null;
@@ -1031,11 +1042,11 @@ async function renderBoard() {
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2>${mine && mine.perfect ? `<button class="pri shareBtn" data-share="1">\ud83d\udce4 Share my \ud83d\udcaf \u00d7${mine.perfect}</button>` : ''}</div>`
     + (classes.length > 1 ? `<div class="chips"><button data-cls="" class="${boardClass ? '' : 'on'}">All classes</button>${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '')
     + (quizzes.length > 1 ? `<select id="quizPick" aria-label="Filter by quiz" style="width:100%;margin-bottom:.8rem;min-height:42px"><option value="">All quizzes</option>${quizzes.map(q => `<option value="${esc(q)}"${q === boardQuiz ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select>` : '')
-    + perfectHtml(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)), me)
+    + perfectHtml((w => w.length ? w : bestPer(rows.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5)))(uniqPerfect(A.perfect.filter(r => !isNaN(r.ts) && Date.now() - r.ts <= 7 * 864e5))), me)
     + (shown.length ? shown.map((r, i) => byStudent
       ? `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${r.n} quiz${r.n === 1 ? '' : 'zes'} played \u00b7 avg ${Math.round(r.avg * 100)}%</small></span>
-      <span class="sc">${r.perfect ? '\ud83d\udcaf \u00d7' + r.perfect : '\u2013'}<small>${r.perfect === 1 ? 'perfect score' : r.perfect ? 'perfect scores' : 'keep going!'}</small></span></div>`
+      <span class="sc">${r.perfect ? '\ud83d\udcaf \u00d7' + r.perfect : pctText(r)}<small>${r.perfect === 1 ? 'perfect score' : r.perfect ? 'perfect scores' : 'best score'}</small></span></div>`
       : `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${esc(r.quiz)}</small></span>
       <span class="sc">${r.score}/${r.total}<small>${Math.round(r.pct * 100)}%</small></span></div>`).join('')
