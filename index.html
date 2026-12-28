@@ -539,7 +539,7 @@ button.rw:active{transform:scale(.98)}
     <button class="pri">Send</button>
   </form>
   <style>#msgBox[hidden]{display:none!important}</style>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v16</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v17</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -931,7 +931,7 @@ function computeHome() {
   }
   analyze(hotRows);
   const seenP = new Set(), recent = [];
-  [...hotRows].sort((a, b) => ((b.ts || 0) - (a.ts || 0)) || b.i - a.i).forEach(r => { if (recent.length < 3 && !seenP.has(r.name)) { seenP.add(r.name); recent.push(r); } });
+  [...hotRows].sort((a, b) => ((b.ts || 0) - (a.ts || 0)) || b.i - a.i).forEach(r => { if (recent.length < 3 && !(Date.now() - r.ts > 14 * 864e5) && !seenP.has(r.name)) { seenP.add(r.name); recent.push(r); } });
   return {chosen, pick, tag, top, users, recent, byName};
 }
 function homeTiles(D) {
@@ -1018,7 +1018,9 @@ async function renderBoard() {
   const A = analyze(rows);
   const bestBy = new Map();
   rows.forEach(r => { const k = r.name + '|' + r.quiz, b = bestBy.get(k); if (!b || r.pct > b.pct || (r.pct === b.pct && r.score > b.score)) bestBy.set(k, r); });
-  const best = [...bestBy.values()];
+  // hide students with no quiz in the last 14 days (their rows stay in the sheet)
+  const active = new Set(rows.filter(r => !(Date.now() - r.ts > 14 * 864e5)).map(r => r.name));
+  const best = [...bestBy.values()].filter(r => active.has(r.name));
   const classes = [normClass('10'), normClass('9')];
   if (!classes.includes(boardClass)) boardClass = classes[0];
   const quizzes = [...new Set(best.filter(r => !boardClass || r.cls === boardClass).map(r => r.quiz))].sort();
@@ -1038,7 +1040,7 @@ async function renderBoard() {
   $('list').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '')
     + `<div class="lbhead"><h2>\ud83c\udfc6 Leaderboard</h2>${mine && mine.perfect ? `<button class="pri shareBtn" data-share="1">\ud83d\udce4 Share my \ud83d\udcaf \u00d7${mine.perfect}</button>` : ''}</div>`
     + `<div class="pfgrid" style="margin-bottom:1.2rem">${classes.map(c => weekHtml(rows, c, me)).join('')}</div>`
-    + `<h2 style="font-size:1.15rem;margin:0 0 .6rem">All-time scores</h2><div class="chips">${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`
+    + `<h2 style="font-size:1.15rem;margin:0 0 .6rem">Active students (last 2 weeks)</h2><div class="chips">${classes.map(c => `<button data-cls="${esc(c)}" class="${c === boardClass ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`
     + (shown.length ? shown.map((r, i) => byStudent
       ? `<div class="lb${i < 3 ? ' top' : ''}${r.name === me ? ' me' : ''}"><span class="rk">${medal[i] || i + 1}</span>
       <span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small><span class="cls">${esc(r.cls)}</span> \u00b7 ${r.n} quiz${r.n === 1 ? '' : 'zes'} played \u00b7 avg ${Math.round(r.avg * 100)}%</small></span>
