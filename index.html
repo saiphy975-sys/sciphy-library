@@ -539,7 +539,7 @@ button.rw:active{transform:scale(.98)}
     <button class="pri">Send</button>
   </form>
   <style>#msgBox[hidden]{display:none!important}</style>
-  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v15</div>
+  <div class="main-footer">SciPhy · Learn, play, repeat 🚀 · v16</div>
 </main>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Content">
@@ -993,17 +993,14 @@ async function loadTicker() {
   tr.innerHTML = unit.repeat(k * 2);
   tr.style.setProperty('--dur', Math.max(22, Math.round(k * w / 48)) + 's'); tr.style.animation = '';
 }
-/* last 7 days, one row per student: most 100% scores, then highest percentage */
+/* last 7 days: the 3 latest students who scored 90% or more */
 function weekHtml(rows, cls, me) {
-  const st = new Map();
-  rows.forEach(r => {
-    if (r.cls !== cls || !(Date.now() - r.ts <= 7 * 864e5)) return;
-    const x = st.get(r.name) || {name: r.name, max: 0, full: new Set()};
-    x.max = Math.max(x.max, r.pct); if (r.pct >= 1) x.full.add(r.quiz); st.set(r.name, x);
-  });
-  const top = [...st.values()].sort((a, b) => b.full.size - a.full.size || b.max - a.max || a.name.localeCompare(b.name)).slice(0, 10);
-  return `<div class="pfwrap" style="margin:0"><div class="pfhead">${esc(cls)} <small>This week</small></div>`
-    + (top.length ? top.map((r, i) => `<div class="pf${r.name === me ? ' me' : ''}" style="margin-bottom:.4rem"><span class="pfi">${i + 1}</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b></span><span class="pft">${Math.round(r.max * 100)}%${r.full.size ? `<small>\ud83d\udcaf \u00d7${r.full.size}</small>` : ''}</span></div>`).join('') : '<span class="sub" style="display:block">No scores this week yet.</span>')
+  const seen = new Set();
+  const top = rows.filter(r => r.cls === cls && r.pct >= 0.9 && Date.now() - r.ts <= 7 * 864e5)
+    .sort((a, b) => b.ts - a.ts || b.i - a.i)
+    .filter(r => !seen.has(r.name) && seen.add(r.name)).slice(0, 3);
+  return `<div class="pfwrap" style="margin:0"><div class="pfhead">${esc(cls)} <small>This week, 90% and above</small></div>`
+    + (top.length ? top.map(r => `<div class="pf${r.name === me ? ' me' : ''}" style="margin-bottom:.4rem"><span class="pfi">${r.pct >= 1 ? '\ud83d\udcaf' : '\ud83c\udf1f'}</span><span class="who"><b>${esc(r.name)}${r.name === me ? ' (you)' : ''}</b><small>${esc(r.quiz)}</small></span><span class="pft">${Math.round(r.pct * 100)}%<small>${esc(ago(r.ts))}</small></span></div>`).join('') : '<span class="sub" style="display:block">No 90% scores this week yet.</span>')
     + '</div>';
 }
 async function renderBoard() {
@@ -1022,7 +1019,7 @@ async function renderBoard() {
   const bestBy = new Map();
   rows.forEach(r => { const k = r.name + '|' + r.quiz, b = bestBy.get(k); if (!b || r.pct > b.pct || (r.pct === b.pct && r.score > b.score)) bestBy.set(k, r); });
   const best = [...bestBy.values()];
-  const classes = [normClass('9'), normClass('10')];
+  const classes = [normClass('10'), normClass('9')];
   if (!classes.includes(boardClass)) boardClass = classes[0];
   const quizzes = [...new Set(best.filter(r => !boardClass || r.cls === boardClass).map(r => r.quiz))].sort();
   if (boardQuiz && !quizzes.includes(boardQuiz)) boardQuiz = '';
