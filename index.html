@@ -241,7 +241,6 @@ div.hot{min-height:64px}
   #mg{grid-column:2;grid-row:1;padding:.4rem .8rem;font-size:.9rem;min-height:40px}
   #who{grid-column:1/-1;grid-row:2;justify-content:flex-start;padding:.15rem .3rem .15rem .8rem}
   #who b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #qn{grid-column:1/-1;grid-row:3;width:100%;min-height:44px}
   .eyebrow{margin-top:1rem}
   .lead{max-width:none;font-size:1rem}
   main{margin-top:-2.2rem}
@@ -490,7 +489,6 @@ button.rw:active{transform:scale(.98)}
     <nav>
       <span class="logo"><i>⚛️</i><span>Sci<b>Phy</b></span></span>
       <span id="who"><span>Playing as</span><b id="whoName"></b><button id="rename" title="Change my name" aria-label="Change my name">✏️</button><button id="reroll" title="Get a random name" aria-label="Get a random name">🎲</button></span>
-      <select id="qn" aria-label="Questions per quiz" title="Questions per quiz"><option value="10">10 questions</option><option value="20">20 questions</option><option value="all">All questions</option></select>
       <button id="mg">Owner sign in</button>
     </nav>
     <div id="cidbox" hidden><input id="cid" placeholder="Paste your Google Client ID" aria-label="Google OAuth Client ID" autocomplete="off"><button class="pri" id="cgo">Continue</button></div>
@@ -589,8 +587,7 @@ function nickname(reroll) {
   if (!n || reroll) { n = `${pick(ADJ)} ${pick(NOUN)} ${1+Math.floor(Math.random()*99)}`; localStorage.setItem('sciphy_nick', n); }
   $('whoName').textContent = n; return n;
 }
-(function () { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} $('qn').value = v; })();
-$('qn').onchange = () => { try { localStorage.setItem('sciphy_n', $('qn').value); } catch (e) {} toast($('qn').value === 'all' ? 'Quizzes will use all questions.' : 'Quizzes will use ' + $('qn').value + ' random questions.'); };
+try { localStorage.removeItem('sciphy_n'); } catch (e) {}   // forget the old question-count choice
 $('reroll').onclick = () => { nickname(true); render(); };
 $('rename').onclick = () => {
   const old = nickname();
@@ -1212,14 +1209,13 @@ $('chk').onclick = async () => {
   const hs = files.filter(f => /html/.test(f.mimeType));
   if (!hs.length) return toast('No HTML files found.');
   toast(`Checking ${hs.length} file${hs.length > 1 ? 's' : ''}\u2026`);
-  const out = {none: [], unmarked: [], auto: [], own: [], norand: [], guess: []};
+  const out = {none: [], unmarked: [], auto: [], own: []};
   try {
     for (let i = 0; i < hs.length; i += 5) {
       await Promise.all(hs.slice(i, i + 5).map(async f => {
         const txt = await (await g(`${API}/files/${f.id}?alt=media`)).text();
         const st = quizStatus(f, txt);
         if (out[st]) out[st].push(f);
-        if (isQuiz(f)) { const how = applyRandom(txt, 20).how; if (how === '') out.norand.push(f); else if (how === 'fallback') out.guess.push(f); }
       }));
     }
   } catch (e) { return toast(errMsg(e)); }
@@ -1232,9 +1228,7 @@ $('chk').onclick = async () => {
     + block('\u274c Cannot report scores', 'Marked as quiz, but no score call and no recognisable result screen.', out.none)
     + block('\u26a0\ufe0f Looks like a quiz but is not marked', 'Tap Make quiz on these, or scores are never collected.', out.unmarked)
     + block('\u2705 Probably works (auto-detect)', 'Relies on reading the result screen text.', out.auto)
-    + block('\u2705 Reports itself', 'Calls quizResult or has its own form.', out.own)
-    + block('\ud83c\udfb2 No random picker', 'Always shows every question. The layout is not recognised, so tell me and I will add support.', out.norand)
-    + block('\ud83c\udfb2 Random picker by best guess', 'Added automatically. Take each once to make sure it still works.', out.guess);
+    + block('\u2705 Reports itself', 'Calls quizResult or has its own form.', out.own);
   window.scrollTo(0, 0);
 };
 $('ref').onclick = () => load().then(() => toast('Library refreshed')).catch(e => toast(errMsg(e)));
@@ -1345,66 +1339,9 @@ function autoScore() {
   new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(check, 500); })
     .observe(document.documentElement, {subtree: true, childList: true, characterData: true, attributes: true});
 }
-/* Picks N random questions as a quiz opens (N = 10, 20 or all, chosen at the top of the page); the Drive file itself is not changed */
-const qLimit = () => { let v = '20'; try { v = localStorage.getItem('sciphy_n') || '20'; } catch (e) {} return v === 'all' ? 0 : (+v || 20); };
-const shufTrim = (v, n) => v + '.splice(0,' + v + '.length,...' + v + '.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]));';
-const RAND_NAMES = ['QUESTIONS', 'questions', 'QUIZ', 'quizData', 'questionBank', 'bank', 'qs', 'Q'];
-/* index just past the ] that closes the array opening at position i (skips strings and comments), or -1 */
-function arrayEnd(s, i) {
-  let depth = 0;
-  for (; i < s.length; i++) {
-    const c = s[i];
-    if (c === '"' || c === "'" || c === '`') { for (i++; i < s.length && s[i] !== c; i++) if (s[i] === '\\') i++; }
-    else if (c === '/' && s[i + 1] === '/') { while (i < s.length && s[i] !== '\n') i++; }
-    else if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); if (e < 0) return -1; i = e + 1; }
-    else if (c === '[') depth++;
-    else if (c === ']' && !--depth) return i + 1;
-  }
-  return -1;
-}
-function injectShuffle(html, n) {
-  // answers kept in a separate list would no longer line up, so leave those quizzes alone
-  if (/(?:const|let|var)\s+(?:answers?|answerKey|answer_key|correctAnswers|KEY)\s*=\s*\[\s*[^\]\s]/i.test(html)) return '';
-  const scripts = /(<script\b[^>]*>)([\s\S]*?)<\/script>/gi;
-  let s;
-  while ((s = scripts.exec(html))) {
-    const code = s[2];
-    for (const nm of RAND_NAMES) {
-      const d = new RegExp('(?:const|let|var)\\s+' + nm + '\\s*=\\s*(?=\\[)').exec(code);
-      if (!d) continue;
-      const end = arrayEnd(code, d.index + d[0].length);
-      if (end < 0 || !/^[ \t]*(;|\r?\n\s*(?![.\[(,\s])|$)/.test(code.slice(end))) continue;
-      const patched = code.slice(0, end) + ';' + shufTrim(nm, n) + code.slice(end);
-      try { new Function(patched); } catch (e) { continue; }   // never break a quiz
-      const at = s.index + s[1].length;
-      return html.slice(0, at) + patched + html.slice(at + code.length);
-    }
-  }
-  return '';
-}
-/* returns {html, how}: how = 'all' | 'patched' | 'level' | 'fallback' | '' (no random picker could be added) */
-function applyRandom(html, n) {
-  if (!n) return {html, how: 'all'};
-  let how = '';
-  const rp = (re, fn) => { if (re.test(html)) { html = html.replace(re, fn); how = how || 'patched'; } };
-  rp(/const total = QUESTIONS\.length;/, m => shufTrim('QUESTIONS', n) + m);
-  rp(/let idx = 0, score = 0,/, m => shufTrim('QUESTIONS', n) + m);
-  rp(/let current = 0;(?=\s*let selected = new Array\(Q\.length\))/, m => shufTrim('Q', n) + m);
-  rp(/function start\(s\)\{L=\[\.\.\.s\];/, () => 'function start(s){L=[...s].map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,' + n + ').map(x=>x[1]);');
-  if (/sh\(ALL\)\.slice\(0,\s*\d+\)/.test(html)) {   // quizzes with their own "Level 1 = random subset"
-    html = html.replace(/sh\(ALL\)\.slice\(0,\s*\d+\)/, 'sh(ALL).slice(0,' + n + ')').replace(/\b\d+( random questions)/, n + '$1');
-    how = how || 'level';
-  }
-  if (!how) {   // unknown layout: shuffle right after the question list is defined, BEFORE the quiz uses it
-    const out = injectShuffle(html, n);
-    if (out) { html = out; how = 'fallback'; }
-  }
-  return {html, how};
-}
 const withAuto = (f, html) => {
   if (!isQuiz(f)) return html;
-  const out = applyRandom(html, qLimit()).html;
-  return reportsItself(html) ? out : out + '<script>(' + autoScore.toString() + ')();<\/script>';
+  return reportsItself(html) ? html : html + '<script>(' + autoScore.toString() + ')();<\/script>';
 };
 const quizShim = f => '<script>var sbLib=' + sbLib.toString() + ';(' + shimMain.toString() + ')(' + JSON.stringify({name: pretty(f.name), path: f.path.map(p => p.name), action: CFG.FORM_ACTION, fields: CFG.FORM_FIELDS, csv: CFG.SHEET_CSV_URL}).replace(/</g, '\\u003c') + ');<\/script>';
 const openAny = f => matchMedia('(max-width:720px)').matches ? openItem(f) : openTab(f);
